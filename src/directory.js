@@ -1,7 +1,7 @@
 import {places} from './places.js'
 import catalog from './catalog.json'
 
-// The 21 composed views stay in their original order. Map entries use stable
+// The composed views stay in their curated order. Map entries use stable
 // OSM IDs, so searching and sharing a building doesn't change the tour order.
 export const tourSize=places.length
 export const districts=['文理学部','工学部','信息学部','医学部']
@@ -21,7 +21,11 @@ const aliases={
  all:'武汉大学 武大 全景 全校鸟瞰 总览 全校 whu overview',
  r19725659:'总图 文理图书馆 新图 中心图书馆 图书馆总馆 library',
  w104218567:'15舍 16舍',w173419312:'一食堂 二食堂 清真食堂',w380915237:'三食堂 四食堂',
- xinghu:'星湖 九曲桥 曲桥 xinghu'
+ xinghu:'星湖 九曲桥 曲桥 星湖九曲桥 星湖公园 xinghu',
+ grove:'竹园 竹林 竹林小径 坡亭 碧华轩',
+ stonegarden:'星湖石径 石桌凳 汀步 小花园 石板路',
+ 'lake-road':'星湖路 信息学部商业街 步行街 快递 快递站 停车带 树荫路',
+ coffee:'咖啡店 咖啡 瑞幸 瑞幸咖啡 luckin coffee 信息学部CBD'
 }
 const shortArea=['本部 文理','工部 工学','信部 信息','医部 医学']
 const sizeOf=(b)=>Math.max(b.maxX-b.minX,b.maxY-b.minY)
@@ -35,17 +39,16 @@ function building([id,title,area,grade,height,ring]){
          desc:'地图标注建筑，轮廓以金色标出。楼高和外观为估算。'}
 }
 export const buildings=catalog.map(building)
-// A map overview, independent of the 21-stop tour. Use the public lake
-// polygon and bridge path as landmarks without implying a detailed model.
-export const locations=places.concat(buildings,{
- id:'xinghu',title:'星湖与九曲桥',short:'星湖',area:'信息学部',
- eye:[-487,-1235,143],look:[-566,-1154,14],fov:40,
- desc:'星湖位于竹园操场以西。这里展示周边布局，桥与亭仅作示意。'
-})
+export const locations=places.concat(buildings)
 export const indexOf=id=>locations.findIndex(p=>p.id===id)
 export const specialViews=[
  {id:'zhuyuan',mode:'detail',name:'竹园操场 · 主席台',words:'白篷 主席台 白棚 看台'},
- {id:'lei',mode:'detail',name:'雷军科技楼 · 书形雕塑',words:'书形雕塑 书本雕塑 书型雕塑'}
+ {id:'lei',mode:'detail',name:'雷军科技楼 · 书形雕塑',words:'书形雕塑 书本雕塑 书型雕塑'},
+ {id:'xinghu',mode:'detail',name:'星湖 · 博望亭',words:'博望亭 临水亭 湖心亭 六角亭'},
+ {id:'grove',mode:'detail',name:'竹园 · 林间石阶',words:'林间石阶 坡上小亭'},
+ {id:'stonegarden',mode:'detail',name:'星湖石径 · 林下石桌',words:'林下石桌 石桌 石凳'},
+ {id:'lake-road',mode:'detail',name:'星湖路 · 林荫步道',words:'林荫步道 林荫道'},
+ {id:'coffee',mode:'detail',name:'咖啡店 · 店外平台',words:'店外平台 咖啡平台 圆角坐凳'}
 ]
 const digit='零一二三四五六七八九'
 function normalize(s){
@@ -96,6 +99,8 @@ export function findPlaces(query='',scope='tour'){
 // A scene mesh can contain many buildings. Pick the actual footprint instead
 // of assigning a whole rendering batch to whichever name it carries.
 const groups=[
+ ['星湖路咖啡店','coffee'],['星湖石径','stonegarden'],['竹园坡亭','grove'],
+ ['星湖路','lake-road'],['星湖','xinghu'],
  ['樱顶','library'],['樱园','sakura'],['正门牌坊','gate'],['九一二操场','field'],
  ['万林','museum'],['宋卿体育馆','gym'],['老理学院','science'],['行政楼','hall'],
  ['计算机学院','cs'],['振华楼','zhenhua'],['雷军科技楼','lei'],['卓尔体育馆','zall'],
@@ -121,6 +126,8 @@ export function atPoint(x,y,pad=.48){
 export function placeAt(hit){
  if(!hit)return -1
  const {object,point}=hit,name=object.name
+ if(name.startsWith('星湖路')&&(name.includes('6舍')||name.includes('2舍')))return atPoint(point.x,-point.z,1)
+ if(name.includes('流芳廊'))return indexOf('w1495928504')
  const found=groups.find(([prefix])=>name.startsWith(prefix))
  if(found)return indexOf(found[1])
  if(name==='Relief'||object.material.name==='Lake')return -1

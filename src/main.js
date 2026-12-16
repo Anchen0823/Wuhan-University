@@ -8,9 +8,13 @@ import {locations as places,tourSize,indexOf,placeAt,atPoint} from './directory.
 import {paintField} from './field.js'
 
 import {contact,surface,skyline} from './light.js'
-let effect
+import {season,lakeside,pondReflection,accents} from './xinghu.js'
+let effect,reflect,illuminate
+const snowCaps=[]
 function draw(){
  dome.position.copy(camera.position)
+ reflect?.(camera)
+ illuminate?.(camera,controls.target)
  if(effect)effect.render(camera.position.distanceTo(controls.target))
  else renderer.render(scene,camera)
 }
@@ -58,8 +62,35 @@ const notice=msg=>{
  noticeTimer=setTimeout(()=>$('notice').classList.remove('show'),1900)
 }
 const nextView=()=>!mode?'walk':mode==='walk'&&places[current].detail?'detail':''
+function setLighting(){
+ const choice=new URL(location.href).searchParams.get('season')
+ const auto=lakeside.has(places[current].id)&&!!mode
+ const winter=choice==='winter'||choice!=='spring'&&auto
+ season.value=Number(winter)
+ document.body.dataset.season=winter?'winter':'spring'
+ const toggle=$('season')
+ toggle.setAttribute('aria-pressed',String(winter))
+ toggle.title=toggle.ariaLabel='切换到'+(winter?'春日':'雪暮')+' (T)'
+ fill.intensity=winter?1.23:1.72
+ fill.color.setHex(winter?0xbbcff2:0xf6f8ff)
+ fill.groundColor.setHex(winter?0x9aa9c4:0xc9d3df)
+ sun.intensity=winter ? .51 : 2.47
+ sky.intensity=winter ? .38 : .66
+ scene.fog.color.setHex(winter?0xa7b9ce:0xd3e3e4)
+ for(const o of snowCaps)o.visible=winter
+ renderer.shadowMap.needsUpdate=true
+ dirty=true
+}
+function toggleLighting(){
+ const u=new URL(location.href)
+ u.searchParams.set('season',season.value?'spring':'winter')
+ history.replaceState(history.state,'',u)
+ setLighting()
+ notice(season.value?'雪暮 · 湖畔灯火':'春日 · 晴空')
+}
 function show(index){
  current=index
+ setLighting()
  const p=places[index]
  if(index<tourSize)anchor=index
  else{
@@ -73,7 +104,7 @@ function show(index){
  $('desc').textContent=p.desc
  $('viewpoint').hidden=!p.walk
  const next=nextView()
- const label=next==='walk'?'地面视角':next==='detail'?p.feature:p.id==='zhuyuan'?'操场全貌':'建筑全貌'
+ const label=next==='walk'?'地面视角':next==='detail'?p.feature:lakeside.has(p.id)?'返回全貌':p.id==='zhuyuan'?'操场全貌':'建筑全貌'
  $('viewpoint').querySelector('span').textContent=label
  $('viewpoint').title='切换到'+$('viewpoint').querySelector('span').textContent+' (V)'
  document.querySelectorAll('[data-place]').forEach(b=>{
@@ -113,12 +144,20 @@ function preset(index,viewMode){
  const p=places[index],view=viewMode?p[viewMode]:p
  const end=V(view.look)
  const width=index===overview ? .77 : p.id==='gate' ? 1.64 : p.id==='sakura' ? .58 : 1.13
- const scale=viewMode?1:Math.max(1,width/camera.aspect)**.79
- const dest=V(view.eye).sub(end).multiplyScalar(scale)
+ const underTrees=viewMode||p.id==='coffee'||p.id==='lake-road'
+ const scale=underTrees?1:Math.max(1,width/camera.aspect)**.79
+ const dest=V(view.eye).sub(end).multiplyScalar(scale).add(end)
  // On phones widen the ground lens without moving through buildings behind it.
- const fov=viewMode?Math.min(93,view.fov*Math.max(1,1.24/camera.aspect)**.687):view.fov
- if(mobile()&&p.id==='gate')end.x+=.8
- return [...dest.add(end).toArray(),...end.toArray(),fov]
+ const fov=underTrees?Math.min(93,view.fov*Math.max(1,1.24/camera.aspect)**.687):view.fov
+ if(mobile()&&p.id==='gate'){end.x+=.8;dest.x+=.8}
+ // The wide shot deliberately places the pavilion on the right third.
+ // On a narrow screen bring it clear of the tools without changing the eye.
+ if(p.id==='xinghu'&&viewMode==='walk'){
+  const center=V(p.detail.look)
+  center.y=end.y
+  end.lerp(center,1-T.MathUtils.smoothstep(camera.aspect,.55,1.37))
+ }
+ return [...dest.toArray(),...end.toArray(),fov]
 }
 function glide(arr,instant=false,local=false){
  const end=new T.Vector3().fromArray(arr,3)
@@ -160,7 +199,9 @@ function fly(i,instant=false,desired='',custom=null,record='push'){
 }
 function restore(instant=false){
  const [path,data]=location.hash.slice(1).split('@')
- const [id,view]=path.split('/')
+ let [id,view]=path.split('/')
+ // Preserve the earlier map-only pavilion bookmark.
+ if(id==='w1444077815'){id='xinghu';view='detail'}
  const state=history.state||{}
  serial=Number.isSafeInteger(state.whu)?state.whu:0
  if(Number.isInteger(state.anchor)&&state.anchor>=0&&state.anchor<tourSize)anchor=state.anchor
@@ -195,7 +236,7 @@ function refreshShadow(){
  const d=camera.position.distanceTo(controls.target)
  camera.near=Math.min(7,Math.max(.075,d*.0018))
  camera.updateProjectionMatrix()
- scene.fog.density=1.05/(740+d*3.1)
+ scene.fog.density=(season.value?1.35:1.05)/((season.value?362:740)+d*3.1)
  scene.background.copy(scene.fog.color).lerp(new T.Color(0x82b9d9),T.MathUtils.clamp(1-d/170,0,1))
  const span=Math.min(2450,Math.max(27,d*.72))
  if(Math.abs(span-shadowRadius)<span*.14&&focus.distanceTo(controls.target)<span*.14)return
@@ -215,6 +256,8 @@ function addPins(){
  const anchors={
   cs:[-772,102,40],zall:[-782,-78,38],lei:[-794,-340,59],zhenhua:[-633,-324,43],
   zhuyuan:[-411,-1107,26],'it-library':[-412,-950,43],
+  xinghu:[-577.45,-1147.45,21.6],coffee:[-553.5,-1091,22],grove:[-612,-1169,23],
+  stonegarden:[-592,-1115,17.9],'lake-road':[-603,-1101,20],
   arts:[-276,-146,45], eng:[-278,640,36], med:[-995,1832,36],it:[-517,-1106,37],
   gate:[-701,-477,23],hill:[-176,280,76],hall:[89,-33,70],gym:[-365,64,53],
   science:[54,265,47],sakura:[-158,193,34],library:[-176,280,64],
@@ -231,10 +274,10 @@ function addPins(){
 function projectPins(){
  const d=controls.target.distanceTo(camera.position),used=[]
  const far=d>2300
- const which=far?['arts','med','it','eng','luojia']:['cs','zall','lei','zhenhua','zhuyuan','it-library','gate',d>530?'hill':'library','hall','gym','field','museum','luojia','science','sakura']
+ const which=far?['arts','med','it','eng','luojia']:['cs','zall','lei','zhenhua','zhuyuan','it-library','xinghu','grove','coffee','stonegarden','lake-road','gate',d>530?'hill':'library','hall','gym','field','museum','luojia','science','sakura']
  for(const {id,i,point,button} of pins){
   button.hidden=true
-  if(d<(places[i].walk?265:345)||tween||!which.includes(id)||(!far&&i===current))continue
+  if(d<(lakeside.has(id)?86:places[i].walk?265:345)||tween||!which.includes(id)||(!far&&i===current))continue
   const p=point.clone().project(camera)
   const x=(p.x+1)*innerWidth*.5,y=(1-p.y)*innerHeight*.5
   const half=places[i].short.length*(mobile()?5.5:6.5)+15
@@ -337,6 +380,7 @@ function bind(){
  $('back').onclick=()=>{if(serial>0)history.back()}
  $('reset').onclick=reset
  $('share').onclick=share
+ $('season').onclick=toggleLighting
  $('prev').onclick=()=>move(-1)
  $('next').onclick=()=>move(1)
  $('directory').onclick=()=>guide(!low())
@@ -396,6 +440,7 @@ function bind(){
   else if(key==='home')fly(overview)
   else if(key==='v'&&places[current].walk)fly(current,false,nextView())
   else if(key==='r')reset()
+  else if(key==='t')toggleLighting()
   else if(key==='m')guide(false)
   else if(key==='escape'){controls.stop();interrupt()}
   else return
@@ -425,21 +470,29 @@ async function setup(){
  const treeMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:1})
  surface(treeMaterial,true)
  const applied=new Set()
+ let pond
  glb.scene.updateMatrixWorld(true)
  glb.scene.traverse(o=>{
   if(!o.isMesh)return
   if(o.name.startsWith('Grove_')){o.material=treeMaterial;prototypes.set(o.name,o);o.visible=false;return}
   if(o.name.startsWith('竹园操场')&&o.material.name==='Track')paintField(o,renderer)
   const m=o.material
-  if(!applied.has(m)&&['Paint','Stone','Lake','Tile','Glazing','Cladding','Granite','Track','Foliage','Fabric'].includes(m.name)){surface(m,m.name==='Foliage');applied.add(m)}
+  if(!applied.has(m)){
+   surface(m,m.name==='Foliage')
+   applied.add(m)
+  }
+  if(m.name==='Pond')pond=o
+  if(m.name==='SnowCap')snowCaps.push(o)
   if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
-  o.castShadow=!['Relief','Lake','Track'].includes(m.name)
+  o.castShadow=!['Relief','Lake','Track','Pond','Showcase','LampStrip','WindowLight'].includes(m.name)
   o.receiveShadow=true
   if(m.name==='Tile'){m.roughness=.53}
   if(m.name==='Lake'){m.roughness=.45}
   pickable.push(o)
  })
  scene.add(glb.scene)
+ if(pond)reflect=pondReflection(pond,scene,renderer,low())
+ illuminate=accents(scene,low())
  plant(prototypes,trees)
  progress(96)
  const index=spatialIndex(pickable,camera)

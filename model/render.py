@@ -14,9 +14,13 @@ import views
 parser=argparse.ArgumentParser()
 parser.add_argument('--device',choices=['CPU','OPTIX','CUDA','HIP','METAL'],default='CPU')
 parser.add_argument('--proof',action='store_true')
+parser.add_argument('--winter',action='store_true',help='Use the alternate snow and evening lighting')
 parser.add_argument('shots',nargs='*')
 args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 scene=bpy.context.scene
+if args.winter:
+    scene['雪暮']=1.0
+    scene.frame_set(1)
 assets=list(bpy.data.images)
 assert any(i.name=='surface.jpg' and i.packed_file for i in assets)
 assert not [i.name for i in assets if i.source=='FILE' and i.filepath and not i.packed_file]
@@ -58,5 +62,5 @@ out.mkdir(parents=True,exist_ok=True)
 for shot in args.shots or scenes:
     scene.camera=scenes[shot]
     print('RENDER',shot,scene.camera.name,flush=True)
-    scene.render.filepath=str(out/(shot+'.jpg'))
+    scene.render.filepath=str(out/(shot+('-winter' if args.winter else '')+'.jpg'))
     bpy.ops.render.render(write_still=True)

@@ -8,6 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'model'))
 import layout as L,geom,gate,cherry,axis,details,trees
 import guiyuan,technology,zhuyuan,views,finish
+import starbridge,starpark,starstreet,star_finish,star_trees
 from geom import placement,frame
 O=ROOT/'output'
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -61,7 +62,11 @@ details.build()
 guiyuan.build()
 technology.build()
 zhuyuan.build()
+starbridge.build()
+starpark.build()
+starstreet.build()
 trees.templates()
+star_trees.templates()
 with open(O/'architecture.dat','rb') as fh:geom.meshes.update(pickle.load(fh))
 geom.realize()
 del geom.meshes
@@ -79,7 +84,7 @@ for ob in protos.values():
     for c in list(ob.users_collection):c.objects.unlink(ob)
 cols={}
 for i,(x,y,z,h,k,v) in enumerate(json.loads((ROOT/'public'/'groves.json').read_text())):
-    n=['香樟与阔叶','松柏','樱花大道','近景行道树'][k]
+    n=['香樟与阔叶','松柏','樱花大道','近景行道树','池杉','垂柳','湖畔香樟','冬枝'][k]
     if n not in cols:
         cols[n]=bpy.data.collections.new(n)
         scene.collection.children.link(cols[n])
@@ -124,6 +129,7 @@ bg.inputs['Strength'].default_value=.82
 finish.surfaces()
 finish.court_markings(scene)
 finish.sky(scene.world)
+star_finish.install(scene,sun)
 scene.view_settings.exposure=.37
 scene.render.engine='CYCLES'
 scene.cycles.samples=24

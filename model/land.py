@@ -9,6 +9,7 @@ from shapely.geometry import Polygon,LineString,Point
 from shapely.ops import unary_union
 from PIL import Image,ImageDraw,ImageFilter,ImageChops
 import layout as L
+import star_site as site
 from geom import *
 R=Path(__file__).resolve().parents[1]
 O=R/'output'
@@ -64,6 +65,11 @@ for f,l,r,b,t,w in L.terraces:
 for f,reg in [(L.cherry,(-113,113,-113,34,2)),(L.admin,(-74,74,-51,-18,1.5)),(L.science,(-70,70,-43,-20,2)),(L.gate,(-31,31,-51,65,4))]:
  a,b=grid(*reg).T;cloud.append(np.column_stack(world2(f,a,b)))
 edge=lake.boundary
+pond=Polygon(site.shore)
+# Dense contours keep the cut inside the masonry of the new revetment.
+for offset in [-.65,-.16,.12,.65]:
+ cloud.append(np.array(pond.buffer(offset,quad_segs=2).exterior.segmentize(1.6).coords))
+cloud.extend([grid(-625,-600,-1183,-1156,1.0),grid(-605,-530,-1182,-1127,3.)])
 for d in [-4,0,6,16]:
  for g in sh.get_parts(lake.buffer(d)):
   p=np.array(g.exterior.simplify(2.2).segmentize(9).coords)
@@ -75,6 +81,8 @@ sh.prepare(lake)
 dist=sh.distance(sh.points(xy),edge)
 z=z*clamp(dist/52)+1.7*clamp(dist/5)*(1-clamp(dist/52))
 z[sh.contains_xy(lake,x,y)]=-2
+z[sh.contains_xy(pond.buffer(-.015),x,y)]=L.xinghu[2]+site.water-.58
+z+=np.array([site.mound(a,b) if -626<a<-599 and -1183<b<-1156 else 0 for a,b in xy])
 tri=Delaunay(xy)
 def height(x,y):
  t=tri.find_simplex((x,y))
@@ -171,6 +179,8 @@ def tree(x,y,h,typ=0):
  q=height(x,y)
  if q<.3:return
  variant=rng.randrange(8)
+ if typ>=4:variant%=2
+ if not planted and -641<x<-489 and -1208<y<-1093:return
  if not planted and any(l<(u:=local(x,y,f))[0]<r and b<u[1]<t for f,l,r,b,t in beds):return
  trees.append([round(x,2),round(y,2),round(q-.32,2),round(h,2),typ,variant])
  r=h*(.29 if typ==1 else .38)
@@ -248,6 +258,9 @@ keep=~sh.intersects(sh.points(west),zone.buffer(2))
 keep[mask.query(sh.points(west),predicate='intersects')[0]]=False
 for x,y in west[keep]:
  if rng.random()<.28:tree(x,y,rng.uniform(6.2,13.5))
+# Append the closely spaced planted rows after other districts so they don't
+# affect the seeded planting order outside the lakeside.
+for x,y,h,k in site.planting():tree(x,y,h,k)
 print('Trees',len(trees),flush=True)
 (R/'public'/'groves.json').write_text(json.dumps(trees,separators=(',',':')))
 s=ImageChops.add(shade.filter(ImageFilter.GaussianBlur(3.2)),shade.filter(ImageFilter.GaussianBlur(9.2)),1.75)

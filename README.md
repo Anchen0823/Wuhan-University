@@ -6,7 +6,19 @@
 
 从樱花大道沿石阶登上樱顶，能透过三座门楼看到老图书馆。向东转到九一二操场，可以看到行政楼与老理学院分居运动场南北两端。拉远镜头，文理、工学、信息、医学四个学部与东湖岸线一同展开。
 
-本项目是一座以春季为主题的非官方校园外观模型。用 Blender 5.3.1 建模，使用 Three.js 在浏览器中展示。封面由随附的 Blender 文件渲染。
+这是武汉大学的非官方校园外观模型，使用 Blender 5.3.1 建模，使用 Three.js 在浏览器中展示。封面由随附的 Blender 文件渲染。
+
+## 雪后从星湖走到星湖路
+
+[![星湖畔看九曲桥和博望亭，桥沿灯带倒映在水中](renders/xinghu-walk-winter.jpg)](https://anchen0823.github.io/Wuhan-University/#xinghu/walk)
+
+从[星湖西岸](https://anchen0823.github.io/Wuhan-University/#xinghu/walk)看九曲桥，按 `V` 到[博望亭](https://anchen0823.github.io/Wuhan-University/#xinghu/detail)近处看翘檐和石栏。再按一次，镜头升到湖面上空。点顶部的雪花或按 `T`，可在同一个位置对比[白天](https://anchen0823.github.io/Wuhan-University/?season=spring#xinghu/walk)与[雪暮](https://anchen0823.github.io/Wuhan-University/?season=winter#xinghu/walk)。
+
+| [竹园坡亭 · 林间石阶](https://anchen0823.github.io/Wuhan-University/#grove/detail) | [星湖石径 · 林下石桌](https://anchen0823.github.io/Wuhan-University/#stonegarden/detail) |
+| --- | --- |
+| [![雪坡上的石阶与木亭](renders/grove-detail-winter.jpg)](https://anchen0823.github.io/Wuhan-University/#grove/detail) | [![雪后的石桌与鼓凳](renders/stonegarden-detail-winter.jpg)](https://anchen0823.github.io/Wuhan-University/#stonegarden/detail) |
+| [**星湖路 · 沿街店铺**](https://anchen0823.github.io/Wuhan-University/#lake-road/walk) | [**咖啡店 · 砖墙与平台**](https://anchen0823.github.io/Wuhan-University/#coffee/walk) |
+| [![从人行道看街灯与停车带](renders/lake-road-walk-winter.jpg)](https://anchen0823.github.io/Wuhan-University/#lake-road/walk) | [![咖啡店外的橙色坐凳](renders/coffee-walk-winter.jpg)](https://anchen0823.github.io/Wuhan-University/#coffee/walk) |
 
 ## 从南看台出发
 
@@ -18,10 +30,11 @@
 | [**卓尔体育馆 · 北门**](https://anchen0823.github.io/Wuhan-University/#zall/walk) | [**雷军科技楼 · 东门**](https://anchen0823.github.io/Wuhan-University/#lei/walk) |
 | [![广场尽头的三组宽阶](renders/zall-walk.jpg)](https://anchen0823.github.io/Wuhan-University/#zall/walk) | [![雷军科技楼东门与前庭](renders/lei-walk.jpg)](https://anchen0823.github.io/Wuhan-University/#lei/walk) |
 
-[查看 14 张高清渲染图和对应的三维机位](renders/README.md)
+[查看 29 张高清渲染图和对应的三维机位](renders/README.md)
 
 ## 选一条路线
 
+- **星湖散步**　[竹林小径](https://anchen0823.github.io/Wuhan-University/#grove/walk) → [九曲桥](https://anchen0823.github.io/Wuhan-University/#xinghu/walk) → [林下汀步](https://anchen0823.github.io/Wuhan-University/#stonegarden/walk) → [星湖路步道](https://anchen0823.github.io/Wuhan-University/#lake-road/detail) → [咖啡店](https://anchen0823.github.io/Wuhan-University/#coffee/walk)
 - **信息学部**　[竹园操场](https://anchen0823.github.io/Wuhan-University/#zhuyuan) → [主席台](https://anchen0823.github.io/Wuhan-University/#zhuyuan/detail) → [信息学部图书馆](https://anchen0823.github.io/Wuhan-University/#it-library/walk)
 - **桂园及周边**　[计算机学院](https://anchen0823.github.io/Wuhan-University/#cs/walk) → [卓尔体育馆](https://anchen0823.github.io/Wuhan-University/#zall/walk) → [振华楼](https://anchen0823.github.io/Wuhan-University/#zhenhua/walk) → [雷军科技楼](https://anchen0823.github.io/Wuhan-University/#lei/walk) → [书形雕塑](https://anchen0823.github.io/Wuhan-University/#lei/detail)
 - **樱园**　[老斋舍](https://anchen0823.github.io/Wuhan-University/#sakura) → [老图书馆](https://anchen0823.github.io/Wuhan-University/#library) → [宋卿体育馆](https://anchen0823.github.io/Wuhan-University/#gym)
@@ -32,14 +45,15 @@
 
 点「校园导览」或按 `/`，试试搜索「计院」「信图」「信部十八舍」「九曲桥」。方向键 ↑ ↓ 选择结果，回车前往。按学部筛选，也可以在小地图上直接点选位置。橙色圆点标出当前视角中心。
 
-底栏保留 21 站精选路线。导览另收录 271 栋有地图名称的建筑和[星湖与九曲桥总览](https://anchen0823.github.io/Wuhan-University/#xinghu)。点选建筑可以定位，例如[信息学部 18 舍](https://anchen0823.github.io/Wuhan-University/#w953298307)的屋顶会显示金色轮廓。地图建筑的楼高和外观多为估算，星湖的桥与亭暂作示意。
+底栏有 26 站精选路线。导览另收录 270 栋有地图名称的建筑。点选建筑可以定位，例如[信息学部 18 舍](https://anchen0823.github.io/Wuhan-University/#w953298307)的屋顶会显示金色轮廓。地图建筑的楼高和外观多为估算。也可以直接搜索「博望亭」「林间石阶」「石桌」「林荫步道」或「店外平台」前往特写。
 
 | 操作 | 方法 |
 | --- | --- |
 | 平移、旋转 | **左键拖动平移**，**Shift + 左键拖动旋转**。右键留给浏览器。键盘用 `W A S D` 平移，`Q E` 旋转 |
 | 放大或拉远 | 指向想看的地方滚动滚轮，双击地面或屋顶可拉近。按 `+` 或 `-` 围绕视角中心缩放 |
 | 手机游览 | 单指旋转，双指平移或捏合缩放，双点拉近 |
-| 换景、切机位 | `←` `→` 切换精选地点，`M` 打开地图。六处标有眼睛图标的地点可按 `V` 在全貌、地面及可用特写间循环 |
+| 换景、切机位 | `←` `→` 切换精选地点，`M` 打开地图。11 处标有眼睛图标的地点可按 `V` 在全貌、地面及可用特写间循环 |
+| 春日、雪暮 | 按 `T` 或点雪花切换光照和积雪。星湖一带的地面和特写默认展示雪暮，其他机位默认展示春日。手动选择会随视角链接保留 |
 | 恢复构图 | 顶部的返回箭头或浏览器后退可回到跳转前的视角。`R` 恢复当前机位，`Home` 回到全校鸟瞰 |
 | 分享、保存 | 右侧链接按钮会复制带当前相机位置和角度的网址。相机按钮可保存不带界面的图片 |
 
@@ -49,14 +63,17 @@
 
 - **重点建筑**　樱顶老图书馆、四栋老斋舍、三道拱门及石阶、行政楼、九一二操场、老理学院、宋卿体育馆和 2013 年新牌坊均单独建模。老文学院、老外文楼、万林艺术博物馆等按主要造型简化。校门前后文字分别采用楷体近似和手绘篆字。
 - **实景参考**　根据校园实拍照片和视频，重建了计算机学院的门廊与双塔、卓尔体育馆的宽阶与百叶、振华楼的竖肋、雷军科技楼的前庭，以及竹园操场和信息学部图书馆。白篷的桁架、球架、座席、灯具、书形雕塑等均为三维几何。实拍素材只供比对，未作为贴图或随仓库发布。
+- **星湖一带**　湖岸、桥的折点及相邻宿舍楼的平面以公开地图为依据。参照 8 张雪后实拍，细化了博望亭、桥栏、坡亭、石桌、行道树、停车带和店外平台。近处的湖水实时反射场景，拉远后切回普通水面。坡亭与石桌的位置、建筑高度、开间、灯光和积雪分布为估计，店招图形与店铺排列有简化。
 - **校园与环境**　楼体基于地图轮廓，包括部分天井与校外街区。其他区域主要表现总体布局与体量。地表使用高程网格，局部调整了场地和台阶高差。道路铺装由地图数据生成。树木、樱花、行人和日照为程序化配景。
 - **局限**　地图、影像与照片的时间各异。背立面、楼高、窗格、屋面、部分道路和绿化均有估算。雕塑细小刻字以浮雕笔画示意，场地边缘可能有局部穿插。校外建筑和东湖只取邻近地段，未建室内。不能作为测绘、导航或工程依据。
 
 ## 使用模型
 
-直接用 Blender 5.3.1 打开 [Wuhan-University.blend](Wuhan-University.blend)。单位为米，X 向东、Y 向北、Z 向上。建筑分学部、地标和材质组织，主体颜色来自面角属性 `Pigment`。地表贴图已打包，题字已转为网格。材质预览或 F12 可查看地表和光照。15,075 棵树共享 32 个树木网格，编辑单棵前可将其网格设为单用户。
+直接用 Blender 5.3.1 打开 [Wuhan-University.blend](Wuhan-University.blend)。单位为米，X 向东、Y 向北、Z 向上。建筑分学部、地标和材质组织，主体颜色来自面角属性 `Pigment`。地表贴图已打包，题字已转为网格。材质预览或 F12 可查看地表和光照。15,133 棵树共享 40 个树木网格，编辑单棵前可将其网格设为单用户。
 
-网页需要 WebGL 2。模型约 22.4 MB，植被位置单独存放，初次打开需要下载资源。使用 Node.js 22.12 以上版本，在根目录运行 `npm ci` 和 `npm run dev`。执行 `npm run build` 生成静态站点，GitHub Pages 读取 main 分支的 `docs/` 目录。模型和植被共用内容哈希作为版本号。
+在「场景属性 → 自定义属性」中将 `雪暮` 设为 `1`，即可用 Cycles 查看积雪、店铺和桥灯。设为 `0` 恢复春日。相机按地点和机位命名，详见[渲染目录](renders/README.md)。
+
+网页需要 WebGL 2。模型约 32.9 MB，植被位置单独存放，初次打开需要下载资源。使用 Node.js 22.12 以上版本，在根目录运行 `npm ci` 和 `npm run dev`。执行 `npm run build` 生成静态站点，GitHub Pages 读取 main 分支的 `docs/` 目录。模型和植被共用内容哈希作为版本号。
 
 ### 从脚本重建
 
@@ -80,6 +97,9 @@ npm run build
 | [details.py](model/details.py)、[trees.py](model/trees.py) | 院楼、博物馆、运动场、配景与树木原型 |
 | [guiyuan.py](model/guiyuan.py)、[technology.py](model/technology.py)、[zhuyuan.py](model/zhuyuan.py) | 桂园广场两侧、雷军科技楼和振华楼、竹园操场与图书馆 |
 | [modern.py](model/modern.py)、[gardens.py](model/gardens.py)、[finish.py](model/finish.py) | 立面构件、配景、近景树木与材质 |
+| [star_site.py](model/star_site.py)、[starbridge.py](model/starbridge.py)、[star_detail.py](model/star_detail.py) | 星湖岸线、桥面和桥墩、石栏与亭顶构件 |
+| [starpark.py](model/starpark.py)、[starstreet.py](model/starstreet.py)、[star_trees.py](model/star_trees.py) | 竹园坡亭、石径、宿舍与商铺、行道树和沿湖植被 |
+| [star_finish.py](model/star_finish.py)、[xinghu.js](src/xinghu.js) | Blender 雪暮材质和灯光、网页水面反射与路灯 |
 | [views.json](model/views.json)、[views.py](model/views.py)、[render.py](model/render.py) | Blender 与网页版共用的机位、坐标转换、高清渲染 |
 | [build.py](model/build.py) | Blender 场景、材质、相机、光照与 GLB 导出 |
 | [places.js](src/places.js)、[main.js](src/main.js)、[light.js](src/light.js)、[field.js](src/field.js) | 导览视角、交互、实例渲染、表面纹理、环境光遮蔽与场地标线抗锯齿 |

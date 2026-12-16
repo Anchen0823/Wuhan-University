@@ -9,6 +9,11 @@ header,aside,footer{z-index:2}
 #notice.show{opacity:1;transform:translate(-50%,0)}
 #place.long{font-size:clamp(24px,2.9vw,42px);max-width:min(70vw,1070px);letter-spacing:.05em}
 #count b{white-space:nowrap}
+#season[aria-pressed=true]{color:#173e46;background:#e1f1f8ed}
+@media(max-width:840px){
+ header #season.glass{width:37px;gap:0;padding:0}
+ #season span{display:none}
+}
 #guide[open]{display:flex;flex-direction:column;margin-top:5dvh;max-height:90dvh;padding:23px;width:min(436px,94vw);overflow:hidden}
 #guide .dialogTop{margin-bottom:14px}
 #guide .dialogTop,#filters,.search,.guideLine{flex:none}
@@ -63,16 +68,23 @@ header,aside,footer{z-index:2}
  #notice{top:75px}
  .cluster button{height:35px}
 }
-@media(max-width:398px){
+@media(max-width:449px){
  header:has(#back:not([hidden])) #home img{display:none}
  #guide .search input::placeholder{font-size:12px}
 }
-@media(max-width:359px){
+@media(max-width:379px){
  header:has(#back:not([hidden])) #directory{font-size:0;gap:0;padding:0;width:37px}
  #guide[open]{padding:13px}
  #guide #list{column-gap:6px}
  #guide #list button{font-size:12px;gap:3px}
  #guide #list button .views{width:11px}
+}
+@media(max-width:370px){
+ #home img{display:none}
+}
+@media(max-width:359px){
+ #directory.ivory{width:37px;font-size:0;gap:0;padding:0}
+ header .row{gap:6px}
 }
 @media(max-height:690px){
  #guide[open]{margin-top:2.5dvh;max-height:95dvh}

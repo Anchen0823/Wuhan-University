@@ -42,9 +42,9 @@ for id,p,holes,t,j,lo,b,area in blocks:
     z=b+height
     # From the same footprints, grade and roof heights used by the scene.
     # Keep map-only buildings out of the curated tour. 18舍 has its own mesh.
-    if j<4 and name and (id not in L.custom or id==953298307) and id!=1444619751:
+    if j<4 and name and (id not in L.custom or id==953298307 or id in L.lake_blocks) and id!=1444619751:
         directory.append(['w'+str(id) if id>0 else 'r'+str(-id),name,j,round(b,2),
-                          round(46.55 if id==953298307 else height,2),
+                          round(46.55 if id==953298307 else L.lake_blocks.get(id,height),2),
                           [[round(a,1),round(d,1)] for a,d in p]])
     facade=rng.choice(['d6c7b5','e0d5c5','c7b39a','d7cdbb','dcc8ae','b99c83','c6bcb0'])
     if '舍' in name:facade=rng.choice(['bf8b72','d0aa8c','ddd1ae','d4bca5','cda590'])

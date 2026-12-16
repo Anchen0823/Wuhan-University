@@ -28,7 +28,7 @@ export const places=[
 const surveyed=views.map(p=>{
  const f=frames[p.frame]
  const camera=([a,b,fov])=>({eye:point(f,a),look:point(f,b),fov})
- return {id:p.id,title:p.name,short:p.name,area:p.area,desc:p.description,
+ return {id:p.id,title:p.name,short:p.id==='xinghu'?'星湖与九曲桥':p.id==='coffee'?'咖啡店':p.name,area:p.area,desc:p.description,
          floor:f[2],...camera(p.overview),walk:camera(p.walk),
          feature:p.feature,detail:p.detail&&camera(p.detail)}
 })

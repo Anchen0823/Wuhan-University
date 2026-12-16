@@ -20,6 +20,7 @@
  <button id="home" aria-label="返回樱顶"><img src="./mark.svg" alt=""><span>武汉大学<small>WUHAN UNIVERSITY</small></span></button>
  <div class="row">
  <button class="glass circle" id="back" data-icon="back" title="返回上一视角" hidden></button>
+ <button class="glass" id="season" title="切换雪暮与春日 (T)" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M8.8 4.8 12 8l3.2-3.2M8.8 19.2 12 16l3.2 3.2M3.34 7l17.32 10M4.18 11.3l4.37-1.29-1.23-4.29M19.82 12.7l-4.37 1.29 1.23 4.29M3.34 17 20.66 7M4.18 12.7l4.37 1.29-1.23 4.29M19.82 11.3l-4.37-1.29 1.23-4.29"/></svg><span>雪暮</span></button>
  <button class="glass" id="wide" data-icon="mountain">全校鸟瞰</button>
  <button class="ivory" id="directory" data-icon="map">校园导览</button>
  <button class="circle glass" id="info" title="操作与模型说明" data-icon="info"></button>
@@ -55,10 +56,11 @@
  <dt>Q E　＋ －</dt><dd>旋转与缩放</dd>
  <dt>← →　V</dt><dd>切换景点与预设机位</dd>
  <dt>R　Home</dt><dd>复位当前视角 / 全校鸟瞰</dd>
+ <dt>T</dt><dd>在春日和雪暮之间切换</dd>
  <dt>Esc</dt><dd>停止自动环绕或关闭面板</dd>
 </dl>
-<p>导览中带眼睛标志的地点可以切换地面视角。竹园操场和雷军科技楼另有特写。拖动、缩放或选点会停止环绕。</p>
-<p>以 Blender 建模，使用 Three.js 展示。狮子山早期建筑群、校门牌坊和导览中标有眼睛的六处景点均单独建模，其余楼宇主要按地图轮廓表现。外观、地形与植被有估算。非官方作品，仅供观赏。</p>
+<p>带眼睛图标的地点可切换地面视角，部分地点还可继续切换特写。星湖一带的地面和特写机位默认展示雪暮，也可以手动切换光线。拖动、缩放或选点会停止环绕。</p>
+<p>以 Blender 建模，使用 Three.js 展示。狮子山早期建筑群、校门牌坊和导览中标有眼睛的地点均单独建模，其余楼宇主要按地图轮廓表现。外观、地形、店面和园林小品位置有估算。非官方作品，仅供观赏。</p>
 <p>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 贡献者</a> · ODbL<br>地形基于 Mapzen Terrain Tiles，使用 AWS 开放数据。</p>
 <a class="more" href="https://github.com/Anchen0823/Wuhan-University" target="_blank" rel="noopener">在 GitHub 查看模型与资料 ↗</a></dialog>
 <dialog id="copy" aria-labelledby="copyTitle"><div class="dialogTop"><h2 id="copyTitle">分享当前视角</h2><button title="关闭分享" data-icon="close"></button></div>
