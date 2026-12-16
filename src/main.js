@@ -282,15 +282,16 @@ function bind(){
  if(!document.fullscreenEnabled)$('full').hidden=true
  $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
  renderer.domElement.addEventListener('dblclick',goTo)
- // OrbitControls already maps Shift + primary drag to pan. Show it before dragging.
+ // OrbitControls reverses primary pan to orbit while Shift is held.
  const panCursor=on=>renderer.domElement.classList.toggle('pan',on)
- addEventListener('keyup',e=>{if(e.key==='Shift')panCursor(false)})
- addEventListener('blur',()=>panCursor(false))
+ panCursor(true)
+ addEventListener('keyup',e=>{if(e.key==='Shift')panCursor(true)})
+ addEventListener('blur',()=>panCursor(true))
  addEventListener('resize',()=>{const was=camera.aspect;resize();if(Math.abs(was-camera.aspect)>.35)fly(current,true,mode)})
  addEventListener('hashchange',()=>fly(hashIndex(),false,hashMode()))
  addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]'))return
-  if(e.key==='Shift')panCursor(true)
+  if(e.key==='Shift')panCursor(false)
   if(e.key==='ArrowLeft')fly(current-1)
   if(e.key==='ArrowRight')fly(current+1)
   if(e.key==='Home')fly(overview)
@@ -308,6 +309,7 @@ async function setup(){
  const n=Math.min(renderer.capabilities.maxTextureSize,low()?2048:4096)
  sun.shadow.mapSize.set(n,n)
  controls=new OrbitControls(camera,renderer.domElement)
+ controls.mouseButtons.LEFT=T.MOUSE.PAN
  // Reserve secondary drag for browsers such as Edge with mouse gestures enabled.
  controls.mouseButtons.RIGHT=null
  controls.enableDamping=true;controls.dampingFactor=.105
