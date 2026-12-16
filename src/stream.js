@@ -51,14 +51,16 @@ export function streamCampus(attach,notice){
    // on each chunk so even a slow but active download can complete.
    const controller=new AbortController()
    let timer
-   const arm=()=>{
+   const arm=(delay=22000)=>{
     clearTimeout(timer)
-    timer=setTimeout(()=>controller.abort(),22000)
+    timer=setTimeout(()=>controller.abort(),delay)
    }
    try{
-    arm()
+    // Retry a silent edge connection early. Once bytes arrive, allow slow links.
+    arm(attempt?22000:7500)
     const res=await fetch(url,{signal:controller.signal,cache:attempt?'reload':'default'})
     if(!res.ok)throw Error(key+' HTTP '+res.status)
+    arm()
     if(key==='groves')return await res.json()
     const reader=res.body.getReader(),data=new Uint8Array(bytes)
     let pos=0
@@ -128,15 +130,25 @@ export function streamCampus(attach,notice){
    const initial=['groves','campus',...needed(key)]
    const bytes=initial.reduce((n,k)=>n+assets[k].bytes,0)
    const counts={}
+   let booting=true
    const load=k=>{
     const update=n=>{
+     if(!booting)return
      counts[k]=Math.max(counts[k]||0,n)
      progress(4+84*Object.values(counts).reduce((a,b)=>a+b,0)/bytes)
     }
     return ensure(k,e=>update(e.loaded)).then(v=>{update(assets[k].bytes);return v})
    }
    trees=load('groves')
-   await Promise.all([trees,load('campus'),...needed(key).map(k=>load(k).catch(e=>report(k,e)))])
+   const base=Promise.all([trees,load('campus')])
+   const details=Promise.all(needed(key).map(k=>load(k).catch(e=>report(k,e))))
+   await base
+   // Keep a fast first view intact. A late district can join the live scene
+   // via the same pending promise and spatial index used for normal navigation.
+   let timer
+   await Promise.race([details,new Promise(resolve=>{timer=setTimeout(resolve,850)})])
+   clearTimeout(timer)
+   booting=false
   },
   select(place){focus(district(place))},
   move(x,y,distance){
