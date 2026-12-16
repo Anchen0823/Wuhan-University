@@ -2,11 +2,12 @@
 import bpy,sys,json,pickle
 from pathlib import Path
 from mathutils import Vector
-from math import sin,cos,pi
+from math import sin,cos,pi,tan,radians
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'model'))
 import layout as L,geom,gate,cherry,axis,details,trees
+import guiyuan,technology,zhuyuan,views,finish
 from geom import placement,frame
 O=ROOT/'output'
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -57,6 +58,9 @@ with placement(*L.gate):
     gate.plaza();gate.build()
     with frame(0,17):gate.motto()
 details.build()
+guiyuan.build()
+technology.build()
+zhuyuan.build()
 trees.templates()
 with open(O/'architecture.dat','rb') as fh:geom.meshes.update(pickle.load(fh))
 geom.realize()
@@ -75,7 +79,7 @@ for ob in protos.values():
     for c in list(ob.users_collection):c.objects.unlink(ob)
 cols={}
 for i,(x,y,z,h,k,v) in enumerate(json.loads((ROOT/'public'/'groves.json').read_text())):
-    n=['香樟与阔叶','松柏','樱花大道'][k]
+    n=['香樟与阔叶','松柏','樱花大道','近景行道树'][k]
     if n not in cols:
         cols[n]=bpy.data.collections.new(n)
         scene.collection.children.link(cols[n])
@@ -99,6 +103,12 @@ scene.camera=view('樱顶',(-84,-50,164),center,46)
 view('九一二操场',(222,303,147),(78,76,30),37)
 view('全校鸟瞰',(1211,-3100,2690),(-224,114,0),42)
 view('校门',(-718,-492,15.35),(-701,-477,16.1),40)
+for code,name,eye,look,fov in views.cameras():
+    ob=view(name,eye,look,12/tan(radians(fov/2)))
+    ob.data.sensor_fit='VERTICAL'
+    ob.data.sensor_height=24
+    ob['place']=code
+views.export()
 sun=bpy.data.lights.new('春日斜阳','SUN')
 source=bpy.data.objects.new('日光',sun)
 scene.collection.objects.link(source)
@@ -111,6 +121,9 @@ scene.world.use_nodes=True
 bg=scene.world.node_tree.nodes.get('Background')
 bg.inputs['Color'].default_value=(.72,.85,1,1)
 bg.inputs['Strength'].default_value=.82
+finish.surfaces()
+finish.court_markings(scene)
+finish.sky(scene.world)
 scene.view_settings.exposure=.37
 scene.render.engine='CYCLES'
 scene.cycles.samples=24

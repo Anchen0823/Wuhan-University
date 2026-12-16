@@ -1,4 +1,5 @@
 scratch/
+userImage/
 node_modules/
 output/
 .playwright-cli/

@@ -2,6 +2,7 @@
 from pathlib import Path
 import random,pickle
 import numpy as np
+import layout as L
 from mapbox_earcut import triangulate_float64
 from geom import *
 rng=random.Random(1216)
@@ -31,6 +32,7 @@ for id,p,holes,t,j,lo,b,area in blocks:
     historic='historic' in t
     library=id==-19725659
     if t['building']=='grandstand':
+        if id in L.custom:continue
         prism(p,lo,b+1.52,'a69882','c8bca4')
         continue
     if t['building'] in ('roof','garages','garage','shed','service'):level=1
@@ -43,6 +45,8 @@ for id,p,holes,t,j,lo,b,area in blocks:
     if library:facade='e1d6b9'
     slot=['文理学部','工学部','信息学部','医学部','城市肌理'][j]
     label=slot+' · '+(name if name and (area>1600 or historic) else f'{int(x//240)}_{int(y//240)}')
+    # Consume the same random choices so unrelated facades keep their colours.
+    if id in L.custom:label='_replaced'
     group(label)
     p=ccw(p);rings=[p]+[ccw(h)[::-1] for h in holes]
     points=sum(rings,[])
@@ -65,7 +69,16 @@ for id,p,holes,t,j,lo,b,area in blocks:
                 w=hypot(dx,dy)
                 with frame(*a,atan2(dy,dx)):
                     wall(0,w,0,lo,z,facade)
-                    if j==4 or w<1.6:continue
+                    if j==4:
+                        if -1200<x<-755 and -590<y<275 and w>5:
+                            for k in range(level):
+                                d=height/level
+                                wall(.47,w-.47,-.12,b+(k+.28)*d,b+(k+.78)*d,'94a5a5')
+                            for k in range(1,round(w/3.65)):
+                                u=w*k/round(w/3.65)
+                                wall(u-.27,u+.27,-.18,b,z,'dbd7c8')
+                        continue
+                    if w<1.6:continue
                     wall(0,w,-.085,lo,b+.74,'948674')
                     wall(0,w,-.08,z-.46,z+.06,'f0e5d3')
                     if w>5:
@@ -97,5 +110,7 @@ for id,p,holes,t,j,lo,b,area in blocks:
                 for k in range(min(5,int(w/8))):
                     box(w*.55+2.55*k,3.7,z+.41,2,2.2,.9,'cac8b7')
                     cyl(w*.55+2.55*k,3.7,z+.89,.64,.13,'717676',8)
+for key in list(meshes):
+    if key[0]=='_replaced':del meshes[key]
 with open(O/'architecture.dat','wb') as file:pickle.dump(dict(meshes),file,protocol=5)
 print(len(meshes),sum(len(a) for a,b,c in meshes.values()),'vertices')

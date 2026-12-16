@@ -4,10 +4,59 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js'
 import {FXAAShader} from 'three/addons/shaders/FXAAShader.js'
 
+// A horizon, a blue zenith and soft bands of high cloud, in linear colour.
+// The same analytic sky is visible in the curtain walls, so panning a camera
+// moves their highlights without an environment texture or extra render pass.
+const daylight=`
+ float skyHash(vec2 p){
+  vec3 t=fract(p.xyx*vec3(.1031,.103,.0973));
+  t+=dot(t,t.yzx+33.33);
+  return fract((t.x+t.y)*t.z);
+ }
+ float skyNoise(vec2 p){
+  vec2 q=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(skyHash(q),skyHash(q+vec2(1.,0.)),f.x),
+             mix(skyHash(q+vec2(0.,1.)),skyHash(q+1.),f.x),f.y);
+ }
+ vec3 skyColor(vec3 r){
+  float h=max(r.y,0.);
+  vec3 sky=mix(vec3(.735,.825,.846),vec3(.143,.406,.706),1.-exp(-3.35*h));
+  vec2 p=r.xz/vec2(h+.072)*1.75;
+  float vapor=.6*skyNoise(p)+.25*skyNoise(2.57*p)+.15*skyNoise(7.08*p);
+  sky=mix(sky,vec3(.985,.979,.926),.55*smoothstep(.52,.84,vapor)*smoothstep(0.,.21,h));
+  float sun=max(0.,dot(r,normalize(vec3(-.85,1.,.62))));
+  return sky+vec3(.38,.327,.26)*pow(sun,15.);
+ }
+`
+export function skyline(scene){
+ const sky=new T.Mesh(new T.SphereGeometry(7600,32,16),new T.ShaderMaterial({
+  vertexShader:`varying vec3 ray;
+  void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:daylight+`
+  varying vec3 ray;
+  void main(){
+   gl_FragColor=vec4(skyColor(normalize(ray)),1.);
+   #include <colorspace_fragment>
+  }`,
+  depthWrite:false,side:T.BackSide
+ }))
+ sky.frustumCulled=false
+ sky.renderOrder=100
+ scene.add(sky)
+ return sky
+}
+
 export function contact(renderer,scene,camera){
  if(!renderer.extensions.has('EXT_color_buffer_float'))return null
  const comp=new EffectComposer(renderer)
  const ao=new N8AOPass(scene,camera,innerWidth,innerHeight)
+ // This pass renders its own geometry buffer, independently of canvas antialiasing.
+ const gl=renderer.getContext()
+ const samples=gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES)
+ if(!matchMedia('(pointer:coarse)').matches&&innerWidth>=720&&samples.includes(4)){
+  ao.beautyRenderTarget.samples=4
+ }
  ao.setQualityMode('Medium')
  Object.assign(ao.configuration,{aoRadius:4.2,intensity:3.6,distanceFalloff:1.35,color:new T.Color(0x332216),gammaCorrection:true,halfRes:true})
  comp.addPass(ao)
@@ -30,6 +79,8 @@ export function contact(renderer,scene,camera){
 // Keep the pattern fixed to the stone even as the camera moves.
 export function surface(mat,isTree=false){
  const lake=mat.name==='Lake'
+ const glass=mat.name==='Glazing'
+ const grain=mat.name==='Track'?'.175':mat.name==='Granite'?'.145':'.09'
  const code=lake?
  `vec2 p=pos.xz;
   float ripple=sin(.38*p.y+sin(.12*p.x))*cos(.077*p.x+.34*p.y)+.44*sin(1.41*p.y+.27*p.x);
@@ -39,8 +90,8 @@ export function surface(mat,isTree=false){
  `float lightness=.83+.18*noise3(pos*2.7)+.15*noise3(pos*7.3);
   diffuseColor.rgb*=lightness;`:
  `float cover=1.-smoothstep(.075,.35,length(fwidth(pos)));
-  diffuseColor.rgb*=1.+cover*(.09*(noise3(pos*17.)-.5)+.065*(noise3(pos*4.)-.5))+.035*(noise3(pos*.73)-.5);`
- mat.customProgramCacheKey=()=>isTree?'leaf':lake?'lake':'stone'
+  diffuseColor.rgb*=1.+cover*(${grain}*(noise3(pos*17.)-.5)+.065*(noise3(pos*4.)-.5))+.035*(noise3(pos*.73)-.5);`
+ mat.customProgramCacheKey=()=>isTree?'leaf':lake?'lake':glass?'curtain':'stone'+grain
  mat.onBeforeCompile=shader=>{
   shader.vertexShader='varying vec3 pos;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
    vec4 w=vec4(transformed,1.);
@@ -57,6 +108,17 @@ export function surface(mat,isTree=false){
     mix(mix(hashp(a+z),hashp(a+z+x),f.x),mix(hashp(a+z+y),hashp(a+1.),f.x),f.y),f.z);
   }
   `+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code)
+  if(glass)shader.fragmentShader=daylight+shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 worldNormal=inverseTransformDirection(normal,viewMatrix);
+   vec3 viewRay=normalize(pos-cameraPosition);
+   vec3 r=reflect(viewRay,worldNormal);
+   float facing=abs(dot(viewRay,worldNormal));
+   float fresnel=.13+.37*pow(1.-facing,3.);
+   float canopy=.22*(noise3(vec3(r.xz*8.,.08*pos.y))-.5);
+   float horizon=smoothstep(-.12,.21,r.y-canopy);
+   vec3 reflection=mix(vec3(.085,.138,.119),skyColor(r),horizon);
+   outgoingLight=mix(outgoingLight,reflection,fresnel);
+   #include <opaque_fragment>`)
  }
 }
 

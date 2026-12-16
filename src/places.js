@@ -1,4 +1,6 @@
 // Cameras use the same east, north, up frames as the Blender model.
+import views from '../model/views.json'
+import frames from './frames.json'
 const cherry = [-176,280.6,40,.217], axis=[89,-33,32,Math.PI+.115]
 const point = (frame,p) => {
  if(!frame) return p
@@ -22,3 +24,15 @@ export const places=[
  ['med','医学部','医学部','珞珈山校区','越过东湖西侧的水湾，来到医学部。',null,[-1330,1150,505],[-1040,1835,12],42],
  ['all','全校鸟瞰','武汉大学','珞珈山校区','湖光山色间，四个学部沿东湖之滨展开。',null,[-205,-1310,4750],[-205,283,0],47]
 ].map(([id,short,title,area,desc,f,a,b,fov])=>({id,short,title,area,desc,eye:point(f,a),look:point(f,b),fov}))
+
+const surveyed=views.map(p=>{
+ const f=frames[p.frame]
+ const camera=([a,b,fov])=>({eye:point(f,a),look:point(f,b),fov})
+ return {id:p.id,title:p.name,short:p.name,area:p.area,desc:p.description,
+         floor:f[2],...camera(p.overview),walk:camera(p.walk),
+         feature:p.feature,detail:p.detail&&camera(p.detail)}
+})
+for(const [anchor,area] of [['gym','文理学部'],['it','信息学部']]){
+ const position=places.findIndex(p=>p.id===anchor)+1
+ places.splice(position,0,...surveyed.filter(p=>p.area===area))
+}

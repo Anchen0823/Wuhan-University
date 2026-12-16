@@ -3,10 +3,12 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {places} from './places.js'
+import {paintField} from './field.js'
 
-import {contact,surface} from './light.js'
+import {contact,surface,skyline} from './light.js'
 let effect
 function draw(){
+ dome.position.copy(camera.position)
  if(effect)effect.render(camera.position.distanceTo(controls.target))
  else renderer.render(scene,camera)
 }
@@ -35,19 +37,28 @@ const sun=new T.DirectionalLight(0xffefd4,2.47)
 const sky=new T.DirectionalLight(0xc0e2ff,.66)
 sky.position.set(4,5,-7)
 scene.add(sun,sun.target,fill,sky)
+const dome=skyline(scene)
 let renderer,controls,current=0,tween=null,ready=false,dirty=true,previous=0,shadowRadius=0,focus=new T.Vector3(1e4,0,0)
 const pickable=[],num=i=>String(i+1).padStart(2,'0')
 const overview=places.length-1
 const mobile=()=>innerWidth<720
 const low=()=>matchMedia('(pointer:coarse)').matches||mobile()
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
-const hashIndex=()=>Math.max(0,places.findIndex(p=>p.id===location.hash.slice(1)))
+const hashIndex=()=>Math.max(0,places.findIndex(p=>p.id===location.hash.slice(1).split('/')[0]))
+const hashMode=()=>location.hash.split('/')[1]||''
+let mode=''
+const nextView=()=>!mode?'walk':mode==='walk'&&places[current].detail?'detail':''
 function show(index){
  current=index
  const p=places[index]
  $('place').textContent=p.title
  $('count').innerHTML='<b>'+num(index)+'</b><i></i>'+p.area
  $('desc').textContent=p.desc
+ $('viewpoint').hidden=!p.walk
+ const next=nextView()
+ const label=next==='walk'?'地面视角':next==='detail'?p.feature:p.id==='zhuyuan'?'操场全貌':'建筑全貌'
+ $('viewpoint').querySelector('span').textContent=label
+ $('viewpoint').title='切换到'+$('viewpoint').querySelector('span').textContent+' (V)'
  document.querySelectorAll('[data-place]').forEach(b=>{
   b.classList.toggle('active',+b.dataset.place===index)
   b.setAttribute('aria-pressed',String(+b.dataset.place===index))
@@ -63,25 +74,32 @@ function resize(){
  camera.updateProjectionMatrix()
  dirty=true
 }
-function fly(index,instant=false){
+function fly(index,instant=false,desired=''){
  index=(index+places.length)%places.length
+ const p=places[index]
+ mode=(desired==='walk'||desired==='detail')&&p[desired]?desired:''
  show(index)
- if(!instant)history.replaceState(null,'','#'+places[index].id)
- const p=places[index],end=V(p.look)
+ if(!instant)history.replaceState(null,'','#'+p.id+(mode?'/'+mode:''))
+ const view=mode?p[mode]:p
+ const end=V(view.look)
  const frameWidth=index===overview ? .77 : p.id==='gate' ? 1.64 : p.id==='sakura' ? .58 : 1.13
- const scale=Math.max(1,frameWidth/camera.aspect)**.79
- const dest=V(p.eye).sub(end).multiplyScalar(scale)
+ const scale=mode?1:Math.max(1,frameWidth/camera.aspect)**.79
+ const dest=V(view.eye).sub(end).multiplyScalar(scale)
+ // Widen the portrait lens without moving a ground camera through the building behind it.
+ const fov=mode?Math.min(93,view.fov*Math.max(1,1.24/camera.aspect)**.687):view.fov
+ // Leave room to tilt up while a ground view is flying back to the overview.
+ controls.maxPolarAngle=mode||!(instant||reduce)?Math.PI*.65:Math.PI*.492
  if(mobile()&&p.id==='gate')end.x+=.8
  if(instant||reduce){
   camera.position.copy(end).add(dest)
-  camera.fov=p.fov;camera.updateProjectionMatrix();controls.target.copy(end)
+  camera.fov=fov;camera.updateProjectionMatrix();controls.target.copy(end)
   tween=null;controls.update()
  }else{
   const start=controls.target.clone(),a=new T.Spherical().setFromVector3(camera.position.clone().sub(start))
   const b=new T.Spherical().setFromVector3(dest)
   b.theta=a.theta+Math.atan2(Math.sin(b.theta-a.theta),Math.cos(b.theta-a.theta))
   const d=start.distanceTo(end)
-  tween={start,end,a,b,begin:performance.now(),ms:Math.min(1970,880+d*.78),lift:Math.min(650,d*.32),f:camera.fov,to:p.fov}
+  tween={start,end,a,b,begin:performance.now(),ms:Math.min(1970,880+d*.78),lift:Math.min(650,d*.32),f:camera.fov,to:fov}
  }
  dirty=true
 }
@@ -107,6 +125,8 @@ function refreshShadow(){
 const pins=[]
 function addPins(){
  const anchors={
+  cs:[-772,102,40],zall:[-782,-78,38],lei:[-794,-340,59],zhenhua:[-633,-324,43],
+  zhuyuan:[-411,-1107,26],'it-library':[-412,-950,43],
   arts:[-276,-146,45], eng:[-278,640,36], med:[-995,1832,36],it:[-517,-1106,37],
   gate:[-701,-477,23],hill:[-176,280,76],hall:[89,-33,70],gym:[-365,64,53],
   luojia:[480,-318,108],field:[72,114,29],museum:[-231,-118,54]
@@ -122,14 +142,14 @@ function addPins(){
 function projectPins(){
  const d=controls.target.distanceTo(camera.position),used=[]
  const far=d>2300
- const which=far?['arts','med','it','eng','luojia']:['gate','hill','hall','gym','field','museum','luojia']
+ const which=far?['arts','med','it','eng','luojia']:['cs','zall','lei','zhenhua','zhuyuan','it-library','gate','hill','hall','gym','field','museum','luojia']
  for(const {id,point,button} of pins){
   button.hidden=true
-  if(d<580||tween||!which.includes(id)||(!far&&id===places[current].id))continue
+  if(d<(places.find(p=>p.id===id).walk?290:580)||tween||!which.includes(id)||(!far&&id===places[current].id))continue
   const p=point.clone().project(camera)
   const x=(p.x+1)*innerWidth*.5,y=(1-p.y)*innerHeight*.5
   if(p.z>1||p.z<0||x<52||x>innerWidth-68||y<122||y>innerHeight-(far?105:175))continue
-  if(used.some(([u,v])=>Math.abs(u-x)<88&&Math.abs(v-y)<45))continue
+  if(used.some(([u,v])=>Math.abs(u-x)<111&&Math.abs(v-y)<43))continue
   button.style.left=x+'px';button.style.top=y+'px'
   button.hidden=false;used.push([x,y])
  }
@@ -148,6 +168,12 @@ function frame(now){
   camera.fov=T.MathUtils.lerp(f,to,t)
   if(v===1)tween=null
   dirty=true
+ }
+ if(!tween&&!mode)controls.maxPolarAngle=Math.PI*.492
+ if(mode&&!tween){
+  const dist=camera.position.distanceTo(controls.target)
+  const floor=places[current].floor+.82
+  controls.maxPolarAngle=Math.acos(T.MathUtils.clamp((floor-controls.target.y)/Math.max(4,dist),-.45,.999))
  }
  controls.update(step)
  if(dirty){
@@ -196,15 +222,29 @@ function bind(){
    host.appendChild(b);return b
   }
   make(nav,p.short)
-  make($('list'),'<i>'+num(i)+'</i>'+p.short)
+  const entry=make($('list'),'<i>'+num(i)+'</i>'+p.short)
+  if(p.walk){
+    const mark=$('viewpoint').querySelector('svg').cloneNode(true)
+    mark.classList.add('views')
+    entry.appendChild(mark)
+    entry.title='可切换地面视角'
+  }
   const spot={arts:[44,63],eng:[49,44],it:[46,86],med:[36,15],luojia:[64,68]}[p.id]
   if(spot){
    const b=make(document.querySelector('.map'),p.short)
    b.style.left=spot[0]+'%';b.style.top=spot[1]+'%'
   }
  })
+ const fadeEdges=()=>{
+  nav.classList.toggle('before',nav.scrollLeft>1)
+  nav.classList.toggle('after',nav.scrollWidth-nav.clientWidth-nav.scrollLeft>1)
+ }
+ nav.addEventListener('scroll',fadeEdges,{passive:true})
+ new ResizeObserver(fadeEdges).observe(nav)
+ fadeEdges()
  nav.onwheel=e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX))nav.scrollLeft+=e.deltaY}
  $('home').onclick=()=>fly(0)
+ $('viewpoint').onclick=()=>fly(current,false,nextView())
  $('wide').onclick=()=>fly(overview)
  $('prev').onclick=()=>fly(current-1)
  $('next').onclick=()=>fly(current+1)
@@ -233,7 +273,8 @@ function bind(){
  $('save').onclick=()=>{
   draw()
   renderer.domElement.toBlob(blob=>{
-   const a=document.createElement('a');a.download='武汉大学-'+places[current].short+'.png'
+   const label=mode==='detail'?'-'+places[current].feature:mode?'-地面':''
+   const a=document.createElement('a');a.download='武汉大学-'+places[current].short+label+'.png'
    a.href=URL.createObjectURL(blob);a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
   })
@@ -241,13 +282,19 @@ function bind(){
  if(!document.fullscreenEnabled)$('full').hidden=true
  $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
  renderer.domElement.addEventListener('dblclick',goTo)
- addEventListener('resize',()=>{const was=camera.aspect;resize();if(Math.abs(was-camera.aspect)>.35)fly(current,true)})
- addEventListener('hashchange',()=>fly(hashIndex()))
+ // OrbitControls already maps Shift + primary drag to pan. Show it before dragging.
+ const panCursor=on=>renderer.domElement.classList.toggle('pan',on)
+ addEventListener('keyup',e=>{if(e.key==='Shift')panCursor(false)})
+ addEventListener('blur',()=>panCursor(false))
+ addEventListener('resize',()=>{const was=camera.aspect;resize();if(Math.abs(was-camera.aspect)>.35)fly(current,true,mode)})
+ addEventListener('hashchange',()=>fly(hashIndex(),false,hashMode()))
  addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]'))return
+  if(e.key==='Shift')panCursor(true)
   if(e.key==='ArrowLeft')fly(current-1)
   if(e.key==='ArrowRight')fly(current+1)
   if(e.key==='Home')fly(overview)
+  if(e.key.toLowerCase()==='v'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat&&places[current].walk)fly(current,false,nextView())
  })
 }
 async function setup(){
@@ -261,6 +308,8 @@ async function setup(){
  const n=Math.min(renderer.capabilities.maxTextureSize,low()?2048:4096)
  sun.shadow.mapSize.set(n,n)
  controls=new OrbitControls(camera,renderer.domElement)
+ // Reserve secondary drag for browsers such as Edge with mouse gestures enabled.
+ controls.mouseButtons.RIGHT=null
  controls.enableDamping=true;controls.dampingFactor=.105
  controls.maxPolarAngle=Math.PI*.492;controls.minDistance=4;controls.maxDistance=7850
  controls.autoRotateSpeed=.63
@@ -272,8 +321,8 @@ async function setup(){
  }
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
  const [glb,trees]=await Promise.all([
-  loader.loadAsync('./campus.glb',e=>progress(5+Math.min(84,84*e.loaded/(e.total||15500000)))),
-  fetch('./groves.json').then(r=>r.json())])
+  loader.loadAsync('./campus.glb?v='+__MODEL_REV__,e=>progress(5+Math.min(84,84*e.loaded/(e.total||21000000)))),
+  fetch('./groves.json?v='+__MODEL_REV__).then(r=>r.json())])
  const prototypes=new Map()
  const treeMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:1})
  surface(treeMaterial,true)
@@ -282,10 +331,11 @@ async function setup(){
  glb.scene.traverse(o=>{
   if(!o.isMesh)return
   if(o.name.startsWith('Grove_')){o.material=treeMaterial;prototypes.set(o.name,o);o.visible=false;return}
+  if(o.name.startsWith('竹园操场')&&o.material.name==='Track')paintField(o,renderer)
   const m=o.material
-  if(!applied.has(m)&&['Paint','Stone','Lake','Tile'].includes(m.name)){surface(m);applied.add(m)}
+  if(!applied.has(m)&&['Paint','Stone','Lake','Tile','Glazing','Cladding','Granite','Track','Foliage','Fabric'].includes(m.name)){surface(m,m.name==='Foliage');applied.add(m)}
   if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
-  o.castShadow=!['Relief','Lake'].includes(m.name)
+  o.castShadow=!['Relief','Lake','Track'].includes(m.name)
   o.receiveShadow=true
   if(m.name==='Tile'){m.roughness=.53}
   if(m.name==='Lake'){m.roughness=.45}
@@ -294,7 +344,7 @@ async function setup(){
  scene.add(glb.scene)
  plant(prototypes,trees)
  progress(96)
- bind();addPins();fly(hashIndex(),true);refreshShadow()
+ bind();addPins();fly(hashIndex(),true,hashMode());refreshShadow()
  effect=contact(renderer,scene,camera);effect?.resize()
  draw()
  ready=true;progress(100)

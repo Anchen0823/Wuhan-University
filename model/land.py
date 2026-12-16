@@ -42,6 +42,9 @@ def elevation(x,y):
  level(L.museum,-32,32,-52,54,20)
  level((-244,-264,18,0),-65,68,-97,95,28)
  level(L.gate,-24,24,-47,100,45,11.86)
+ # The south court of Zhenhua is below the gate plaza. Its finish must
+ # override the broad falloff from the gate, which otherwise buries the steps.
+ for f,l,r,b,t,w in L.terraces:level(f,l,r,b,t,w)
  a,b=local(x,y,L.admin)
  level(L.admin,-74,74,-246,27,29,22+9.97*clamp((b+47)/4))
  a,b=local(x,y,L.science)
@@ -55,6 +58,9 @@ def grid(x1,x2,y1,y2,d):
  a,b=np.meshgrid(np.arange(x1,x2+.01,d),np.arange(y1,y2+.01,d))
  return np.column_stack([a.ravel(),b.ravel()])
 cloud=[grid(xmin,xmax,ymin,ymax,15),grid(-795,980,-750,825,7.5)]
+for f,l,r,b,t,w in L.terraces:
+ a,b=grid(l-6,r+6,b-6,t+6,5).T
+ cloud.append(np.column_stack(world2(f,a,b)))
 for f,reg in [(L.cherry,(-113,113,-113,34,2)),(L.admin,(-74,74,-51,-18,1.5)),(L.science,(-70,70,-43,-20,2)),(L.gate,(-31,31,-51,65,4))]:
  a,b=grid(*reg).T;cloud.append(np.column_stack(world2(f,a,b)))
 edge=lake.boundary
@@ -125,6 +131,10 @@ for off in (-44,44):
 # Feather the off-campus context so the map can terminate quietly.
 border=Image.new('L',(W,H))
 for g in sh.get_parts(zone.buffer(15)):polyfill(ImageDraw.Draw(border),g.exterior.coords,255,1)
+# Carry the context of the west-facing views out to the mapped city streets.
+edge_mask=Image.new('L',(W,H))
+ImageDraw.Draw(edge_mask).polygon(pixels([(-1225,310),(-772,310),(-748,-620),(-1150,-620)],1),fill=205)
+border=ImageChops.lighter(border,edge_mask)
 border=border.filter(ImageFilter.GaussianBlur(42))
 ground=ground.resize((W,H),Image.Resampling.LANCZOS)
 ground=Image.composite(ground,Image.new('RGB',(W,H),'#cfcfbc'),border)
@@ -160,10 +170,19 @@ trees=[]
 def tree(x,y,h,typ=0):
  q=height(x,y)
  if q<.3:return
- trees.append([round(x,2),round(y,2),round(q-.32,2),round(h,2),typ,rng.randrange(8)])
+ variant=rng.randrange(8)
+ if not planted and any(l<(u:=local(x,y,f))[0]<r and b<u[1]<t for f,l,r,b,t in beds):return
+ trees.append([round(x,2),round(y,2),round(q-.32,2),round(h,2),typ,variant])
  r=h*(.29 if typ==1 else .38)
  u,v=x-xmin,ymax-y
  ao.ellipse((u-r,v-r,u+r,v+r),fill=92)
+# Replace random trees on the surveyed forecourts with planted rows.
+beds=[(L.computing,-80,80,-34,10),(L.zall,-49,68,-61,131),
+      (L.lei,-39,75,-67,70),(L.lei,66,148,-23,8),
+      (L.zhenhua,-62,22,-63,23),(L.zhuyuan,-59,60,-101,109),
+      (L.it_library,-51,51,-33,39),(L.courts,-11,48,-68,70),
+      (L.dorm18,-36,36,-16,14)]
+planted=False
 # Cell jitter sampling gives an open understory between wooded masses.
 r=np.random.default_rng(1893)
 p=grid(-1670,1200,-1470,2110,8.4)
@@ -218,6 +237,17 @@ for j in range(1,36):
 for j in range(18):
  for side in [-1,1]:
   tree(-220-3.9*j+side*3.4,157-3.02*j-side*4.1,rng.uniform(5.9,8.4),2)
+planted=True
+from gardens import avenues
+for f,x,y,h,k in avenues():tree(*world2(f,x,y),h,3 if k==0 else k)
+# A sparse street canopy on the city side of the western boundary. This is
+# decorative planting, clipped against the same road and building exclusions.
+west=grid(-1210,-830,-582,271,12.4)
+west+=np.random.default_rng(693).uniform(-3,3,west.shape)
+keep=~sh.intersects(sh.points(west),zone.buffer(2))
+keep[mask.query(sh.points(west),predicate='intersects')[0]]=False
+for x,y in west[keep]:
+ if rng.random()<.28:tree(x,y,rng.uniform(6.2,13.5))
 print('Trees',len(trees),flush=True)
 (R/'public'/'groves.json').write_text(json.dumps(trees,separators=(',',':')))
 s=ImageChops.add(shade.filter(ImageFilter.GaussianBlur(3.2)),shade.filter(ImageFilter.GaussianBlur(9.2)),1.75)

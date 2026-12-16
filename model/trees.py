@@ -60,3 +60,70 @@ def templates():
                     q=[(a,b,z+r.uniform(-.015,.015)) for a,b in ring(x,y,scale,4,off=t)]
                     q+=[(x,y,z+scale),(x,y,z-scale)]
                     shape(q,[(0,1,4),(1,2,4),(2,3,4),(3,0,4),(1,0,5),(2,1,5),(3,2,5),(0,3,5)],tone(r.uniform(.87,1.19)))
+    streetscape()
+
+
+def streetscape():
+    """Linked higher detail trees for the walking cameras, about one metre tall."""
+    for j in range(8):
+        r=random.Random(841+j*37)
+        group('Grove_3_%d'%j)
+        green=['648244','607c3c','6d883f','50723f','597b43','7a9348','56743e','70904d'][j]
+        def shade(f):
+            return ''.join('%02x'%min(255,int(v*f)) for v in bytes.fromhex(green))
+        def stem(a,b,start,end):
+            # Tapered branches, with cross sections perpendicular to the centreline.
+            dx,dy,dz=[q-p for p,q in zip(a,b)]
+            u=hypot(dx,dy)
+            length=hypot(u,dz)
+            i=(dy/u,-dx/u,0) if u>1.e-6 else (0,1,0)
+            k=(-i[1]*dz/length,i[0]*dz/length,(i[1]*dx-i[0]*dy)/length)
+            pts=[tuple(p[n]+size*(i[n]*cos(t*tau/6)+k[n]*sin(t*tau/6)) for n in range(3))
+                 for p,size in ((a,start),(b,end)) for t in range(6)]
+            shape(pts,[(t,(t+1)%6,(t+1)%6+6,t+6) for t in range(6)],'655d47')
+        def leaves(x,y,z,w,h,tone):
+            count=7
+            pts=[(x,y,z-h)]
+            faces=[];colors=[]
+            for level in (-.65,-.07,.59):
+                for i in range(count):
+                    a=(i+.35*level)*tau/count
+                    b=w*r.uniform(.79,1.16)*sqrt(1-level**2)
+                    pts.append((x+cos(a)*b,y+sin(a)*b,z+h*(level+r.uniform(-.2,.2))))
+            pts.append((x,y,z+h))
+            for i in range(count):
+                a=1+i;b=1+(i+1)%count
+                faces.append((0,b,a));colors.append(shade(tone*.59))
+                for layer in (0,1):
+                    faces.extend([(a,b,a+count),(a+count,b,b+count)])
+                    colors.extend([shade(tone*r.uniform(.7,.91)*(1+.26*layer)) for _ in range(2)])
+                    a+=count;b+=count
+                faces.append((a,b,len(pts)-1));colors.append(shade(tone*r.uniform(1.,1.24)))
+            shape(pts,faces,colors)
+            # Short sprigs soften the outer contour without alpha textures.
+            for i in range(12):
+                angle=r.uniform(0,tau)
+                zeta=r.uniform(-.8,.99)
+                offset=sqrt(1-zeta**2)
+                cx=x+w*cos(angle)*offset;cy=y+w*sin(angle)*offset;cz=z+zeta*h
+                s=r.uniform(.013,.033)
+                q=[(u,v,cz+r.uniform(-.46,.46)*s) for u,v in ring(cx,cy,s,4,off=angle)]
+                q.extend([(cx,cy,cz+s*.68),(cx,cy,cz-s*.58)])
+                shape(q,[(k,(k+1)%4,4) for k in range(4)]+[((k+1)%4,k,5) for k in range(4)],
+                      [shade(tone*(1.11+.17*zeta))]*4+[shade(tone*.84)]*4)
+
+        trunk=(r.uniform(-.014,.014),r.uniform(-.01,.012),.28)
+        stem((0,0,-.036),trunk,.023,.014)
+        width=r.uniform(.81,1.02)
+        for i in range(10):
+            a=i*2.39996+j*.3
+            x,y=cos(a)*width,sin(a)*width
+            b=r.uniform(.09,.168)
+            mid=(x*b,y*b,.411+.039*i+r.uniform(-.032,.033))
+            stem(trunk,mid,.0115,.0052)
+            for k in range(4):
+                u=a+(k-1.5)*.52+r.uniform(-.2,.2)
+                spread=(.165-.011*i)*width
+                tip=(mid[0]+cos(u)*spread,mid[1]+sin(u)*spread,mid[2]+r.uniform(.04,.137))
+                stem(mid,tip,.0056,.0019)
+                leaves(*tip,r.uniform(.085,.129),r.uniform(.093,.15),r.uniform(.87,1.04)*(.93+.014*i))

@@ -152,7 +152,12 @@ def realize():
             attr.location=(-520,280)
             bsdf=nt.nodes.get('Principled BSDF')
             nt.links.new(attr.outputs[0],bsdf.inputs['Base Color'])
-            bsdf.inputs['Roughness'].default_value=.38 if slot=='Glass' else .84
+            bsdf.inputs['Roughness'].default_value={
+                'Glass':.38,'Glazing':.235,'Metalwork':.43,'Cladding':.62,
+                'Granite':.7,'Fabric':.78,'Track':.9,'Foliage':.94,
+            }.get(slot,.84)
+            if slot in ('Glazing','Metalwork'):
+                bsdf.inputs['Metallic'].default_value=.19 if slot=='Glazing' else .36
             mat.use_backface_culling=True
             mats[slot]=mat
         mesh=bpy.data.meshes.new(name+' / '+slot)
@@ -177,6 +182,8 @@ def realize():
         curve.align_x='CENTER'
         curve.align_y='CENTER'
         curve.extrude=.022
+        if name.split(' · ')[0] in ('计算机学院','卓尔体育馆','雷军科技楼','振华楼','信息学部图书馆','竹园操场'):
+            curve.offset=min(.018,.009*size)
         curve.resolution_u=4
         obj=bpy.data.objects.new(body,curve)
         link(obj,name)

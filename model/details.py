@@ -56,6 +56,7 @@ def museum():
         for i in range(8):box(0,37+i*.62,.16*(8-i),19,1,.38,'c3bfb3')
 def tracks():
     for idx,f in enumerate(L.fields):
+        if idx==2:continue  # Dedicated running track, stands and courts in zhuyuan.py
         group(['桂园','工学部','信息学部','医学部'][idx]+' · 田径场')
         with placement(*f[:4]):
             def track(r):
