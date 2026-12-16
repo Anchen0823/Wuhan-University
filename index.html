@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#173c38">
+<meta name="description" content="从樱顶到东湖，在三维珞珈山校园里游览武汉大学四个学部。">
+<meta property="og:image" content="https://anchen0823.github.io/Wuhan-University/preview.png">
+<title>武汉大学 · 珞珈山三维校园 | Wuhan University</title>
+<link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<main id="stage" aria-label="武汉大学三维校园"></main>
+<div id="shade"></div>
+<header>
+ <button id="home" aria-label="返回樱顶"><img src="./mark.svg" alt=""><span>武汉大学<small>WUHAN UNIVERSITY</small></span></button>
+ <div class="row">
+ <button class="glass" id="wide" data-icon="mountain">全校鸟瞰</button>
+ <button class="ivory" id="directory" data-icon="map">校园导览</button>
+ <button class="circle glass" id="info" title="操作与模型说明" data-icon="info"></button>
+ </div>
+</header>
+<aside aria-label="相机工具">
+ <button class="compass" id="north" title="朝北" aria-label="朝北"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="28" stroke="currentColor" opacity=".5" fill="none"/><path d="M30 16l5 14-5-2-5 2Z" fill="#fee2a3"/><path d="M30 44l5-14-5 2-5-2Z" fill="#fff"/><text x="30" y="13" fill="white" font-size="10" text-anchor="middle">N</text></svg></button>
+ <div class="cluster"><button data-icon="plus" id="zoomIn" title="拉近"></button><button data-icon="minus" id="zoomOut" title="拉远"></button></div>
+ <div class="cluster"><button id="orbit" title="自动环绕" data-icon="orbit"></button><button id="save" data-icon="camera" title="保存照片"></button><button id="full" data-icon="full" title="全屏"></button></div>
+</aside>
+<footer>
+ <div class="caption"><div id="count"></div><h1 id="place"></h1><p id="desc"></p></div>
+ <div class="row pager"><button class="circle glass" data-icon="prev" id="prev" title="上一处"></button><button class="circle ivory" data-icon="next" id="next" title="下一处"></button></div>
+ <nav aria-label="切换景点"></nav>
+</footer>
+<dialog id="guide"><div class="dialogTop"><h2>校园导览</h2><button title="关闭导览" data-icon="close"></button></div>
+<div class="map"><img src="./guide.svg" alt="北向校园轮廓图" draggable="false"></div><div id="list"></div></dialog>
+<dialog id="about"><div class="dialogTop"><h2>关于这座校园</h2><button title="关闭说明" data-icon="close"></button></div>
+<p>拖动旋转，滚轮缩放，右键拖动平移。手机可用双指缩放和平移。双击地面或楼顶可移到该处。用左右方向键游览，按 Home 俯瞰全校。</p>
+<p>以 Blender 建模，使用 Three.js 展示。复原重点为狮子山早期建筑群和校门牌坊，其他建筑主要按地图轮廓建模。外观、地形与植被有艺术化处理。非官方作品，仅供观赏。</p>
+<p>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 贡献者</a> · ODbL<br>地形基于 Mapzen Terrain Tiles，使用 AWS 开放数据。</p>
+<a class="more" href="https://github.com/Anchen0823/Wuhan-University" target="_blank" rel="noopener">在 GitHub 查看模型与资料 ↗</a></dialog>
+<div id="boot"><img src="./mark.svg" alt=""><b>武汉大学</b><small>WUHAN UNIVERSITY</small><div class="meter"><div></div></div><span>正在载入珞珈山</span></div>
+<script type="module" src="./src/main.js"></script>
+</body></html>
+

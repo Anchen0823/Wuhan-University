@@ -1,0 +1,21 @@
+{
+  "name": "wuhan-university",
+  "version": "1.0.0",
+  "description": "Wuhan University in Blender and Three.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "type": "module",
+  "dependencies": {
+    "n8ao": "^2.1.1",
+    "postprocessing": "^6.39.6",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "@playwright/cli": "^0.1.26",
+    "vite": "^7.3.1"
+  }
+}

@@ -1,0 +1,6 @@
+scratch/
+node_modules/
+output/
+.playwright-cli/
+*.blend1
+__pycache__/
