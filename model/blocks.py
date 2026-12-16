@@ -1,6 +1,6 @@
 """Exterior masses and facades based on mapped footprints, including courtyard holes."""
 from pathlib import Path
-import random,pickle
+import json,random,pickle
 import numpy as np
 import layout as L
 from mapbox_earcut import triangulate_float64
@@ -8,6 +8,7 @@ from geom import *
 rng=random.Random(1216)
 O=Path(__file__).resolve().parents[1]/'output'
 blocks=pickle.load(open(O/'blocks.dat','rb'))
+directory=[]
 def floatval(s,v):
     try:return float(s.split(';')[0].strip(' m'))
     except:return v
@@ -39,6 +40,12 @@ for id,p,holes,t,j,lo,b,area in blocks:
     height=min(102,floatval(t.get('height',''),level*(4.7 if library else 3.35)+.9))
     level=min(19,max(1,round(height/(4.7 if library else 3.35))))
     z=b+height
+    # From the same footprints, grade and roof heights used by the scene.
+    # Keep map-only buildings out of the curated tour. 18舍 has its own mesh.
+    if j<4 and name and (id not in L.custom or id==953298307) and id!=1444619751:
+        directory.append(['w'+str(id) if id>0 else 'r'+str(-id),name,j,round(b,2),
+                          round(46.55 if id==953298307 else height,2),
+                          [[round(a,1),round(d,1)] for a,d in p]])
     facade=rng.choice(['d6c7b5','e0d5c5','c7b39a','d7cdbb','dcc8ae','b99c83','c6bcb0'])
     if '舍' in name:facade=rng.choice(['bf8b72','d0aa8c','ddd1ae','d4bca5','cda590'])
     if historic:facade='c7b99d'
@@ -113,4 +120,8 @@ for id,p,holes,t,j,lo,b,area in blocks:
 for key in list(meshes):
     if key[0]=='_replaced':del meshes[key]
 with open(O/'architecture.dat','wb') as file:pickle.dump(dict(meshes),file,protocol=5)
+catalog=O.parent/'src'/'catalog.json'
+catalog.write_text('[\n'+',\n'.join(json.dumps(row,ensure_ascii=False,separators=(',',':'))
+                    for row in directory)+'\n]\n',encoding='utf8')
+print(len(directory),'named building footprints')
 print(len(meshes),sum(len(a) for a,b,c in meshes.values()),'vertices')

@@ -28,9 +28,22 @@
 - **校园中轴**　[正门牌坊](https://anchen0823.github.io/Wuhan-University/#gate) → [万林艺术博物馆](https://anchen0823.github.io/Wuhan-University/#museum) → [行政楼](https://anchen0823.github.io/Wuhan-University/#hall) → [九一二操场](https://anchen0823.github.io/Wuhan-University/#field) → [老理学院](https://anchen0823.github.io/Wuhan-University/#science)
 - **东湖之滨**　[珞珈山](https://anchen0823.github.io/Wuhan-University/#luojia) → [文理学部](https://anchen0823.github.io/Wuhan-University/#arts) → [工学部](https://anchen0823.github.io/Wuhan-University/#eng) → [信息学部](https://anchen0823.github.io/Wuhan-University/#it) → [医学部](https://anchen0823.github.io/Wuhan-University/#med)
 
-导览中有 21 个地点。六处带眼睛标志的地点支持切换机位，点击标题上方的按钮或按 `V` 键即可在全貌、地面和可用的特写之间循环。复制地址栏的链接可分享当前预设机位。
+## 如何游览
 
-左键拖动平移，按住 **Shift** 再用左键拖动旋转，滚轮缩放。双击地面或屋顶可移动到相应位置。手机上单指旋转，双指捏合或平移。点击导览地图、俯瞰时的地点标签或底栏可切换视角。键盘左右键顺序游览，Home 返回全景。右侧工具可以朝北、环绕、保存无界面的照片和全屏浏览。
+点「校园导览」或按 `/`，试试搜索「计院」「信图」「信部十八舍」「九曲桥」。方向键 ↑ ↓ 选择结果，回车前往。按学部筛选，也可以在小地图上直接点选位置。橙色圆点标出当前视角中心。
+
+底栏保留 21 站精选路线。导览另收录 271 栋有地图名称的建筑和[星湖与九曲桥总览](https://anchen0823.github.io/Wuhan-University/#xinghu)。点选建筑可以定位，例如[信息学部 18 舍](https://anchen0823.github.io/Wuhan-University/#w953298307)的屋顶会显示金色轮廓。地图建筑的楼高和外观多为估算，星湖的桥与亭暂作示意。
+
+| 操作 | 方法 |
+| --- | --- |
+| 平移、旋转 | **左键拖动平移**，**Shift + 左键拖动旋转**。右键留给浏览器。键盘用 `W A S D` 平移，`Q E` 旋转 |
+| 放大或拉远 | 指向想看的地方滚动滚轮，双击地面或屋顶可拉近。按 `+` 或 `-` 围绕视角中心缩放 |
+| 手机游览 | 单指旋转，双指平移或捏合缩放，双点拉近 |
+| 换景、切机位 | `←` `→` 切换精选地点，`M` 打开地图。六处标有眼睛图标的地点可按 `V` 在全貌、地面及可用特写间循环 |
+| 恢复构图 | 顶部的返回箭头或浏览器后退可回到跳转前的视角。`R` 恢复当前机位，`Home` 回到全校鸟瞰 |
+| 分享、保存 | 右侧链接按钮会复制带当前相机位置和角度的网址。相机按钮可保存不带界面的图片 |
+
+手动拖动或缩放可以随时接管飞行和自动环绕。按 `Esc` 可停止环绕或关闭面板。
 
 ## 还原范围
 
@@ -62,7 +75,7 @@ npm run build
 | 模块 | 用途 |
 | --- | --- |
 | [layout.py](model/layout.py)、[land.py](model/land.py) | 局部坐标、地形、场地整平、道路与植被位置 |
-| [geom.py](model/geom.py)、[blocks.py](model/blocks.py) | 网格工具、建筑平面、立面开窗和天井 |
+| [geom.py](model/geom.py)、[blocks.py](model/blocks.py) | 网格工具、建筑平面、立面开窗和天井，同时从相同的楼栋数据生成 [建筑索引](src/catalog.json) |
 | [cherry.py](model/cherry.py)、[axis.py](model/axis.py)、[gate.py](model/gate.py) | 樱顶、九一二周边、体育馆与正门 |
 | [details.py](model/details.py)、[trees.py](model/trees.py) | 院楼、博物馆、运动场、配景与树木原型 |
 | [guiyuan.py](model/guiyuan.py)、[technology.py](model/technology.py)、[zhuyuan.py](model/zhuyuan.py) | 桂园广场两侧、雷军科技楼和振华楼、竹园操场与图书馆 |
@@ -70,8 +83,12 @@ npm run build
 | [views.json](model/views.json)、[views.py](model/views.py)、[render.py](model/render.py) | Blender 与网页版共用的机位、坐标转换、高清渲染 |
 | [build.py](model/build.py) | Blender 场景、材质、相机、光照与 GLB 导出 |
 | [places.js](src/places.js)、[main.js](src/main.js)、[light.js](src/light.js)、[field.js](src/field.js) | 导览视角、交互、实例渲染、表面纹理、环境光遮蔽与场地标线抗锯齿 |
+| [controls.js](src/controls.js)、[terrain.js](src/terrain.js) | 相机控制、触屏手势、地表高度查询与鼠标拾取 |
+| [directory.js](src/directory.js)、[guide.js](src/guide.js) | 地名检索、学部筛选、楼栋轮廓匹配和小地图 |
 
 ## 数据与参考
+
+交互设计参考了[广西大学校园地图](https://wcqqq1214.github.io/gxu-campus-3d/)的简称搜索和视角分享、[重庆大学 3D 校园地图](https://zhipenggui.github.io/cqu-campus-3d/)的分区选择与建筑点选，以及[复旦校园项目](https://github.com/bennix/FudanCampus#邯郸校区地图与街景)中地图和景点之间的切换方式。
 
 [地图数据](model/map.json)中的校园边界、建筑、道路、地块和湖岸 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，按 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) 提供。分区关系包括 [文理](https://www.openstreetmap.org/relation/20349098)、[工学](https://www.openstreetmap.org/relation/20349097)、[信息](https://www.openstreetmap.org/relation/7728026)、[医学](https://www.openstreetmap.org/relation/20406341)。[提取脚本](model/extract.py)保留了局部投影与数据结构。平面以 WGS84 经度 114.36°、纬度 30.54° 为原点，经纬差分别乘以 95,960 和 110,860。建筑的负编号表示 relation。
 

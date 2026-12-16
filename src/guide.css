@@ -1,0 +1,104 @@
+/* Keep the map itself visible around the location finder. */
+[hidden]{display:none!important}
+header,aside,footer{z-index:2}
+#stage{touch-action:none;user-select:none}
+.pin{touch-action:none}
+#selection{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#selection path{fill:#ffc8642b;stroke:#ffe298;stroke-width:2.7;stroke-linejoin:round;filter:drop-shadow(0 1px 2px #472f19)}
+#notice{position:fixed;top:108px;left:50%;transform:translate(-50%,-8px);z-index:4;pointer-events:none;background:var(--pine);color:var(--ivory);border:1px solid #fff4;box-shadow:0 7px 22px #0e241e33;border-radius:32px;letter-spacing:.06em;font-size:13px;padding:10px 17px;white-space:nowrap;opacity:0;transition:opacity .18s,transform .18s}
+#notice.show{opacity:1;transform:translate(-50%,0)}
+#place.long{font-size:clamp(24px,2.9vw,42px);max-width:min(70vw,1070px);letter-spacing:.05em}
+#count b{white-space:nowrap}
+#guide[open]{display:flex;flex-direction:column;margin-top:5dvh;max-height:90dvh;padding:23px;width:min(436px,94vw);overflow:hidden}
+#guide .dialogTop{margin-bottom:14px}
+#guide .dialogTop,#filters,.search,.guideLine{flex:none}
+.search{display:flex;align-items:center;gap:9px;padding:0 12px;background:#fffcf3;border:1px solid #153c352c;color:#28554d;border-radius:12px}
+.search svg{width:19px;height:19px;flex:none}
+.search:focus-within{outline:2px solid #34665b;outline-offset:-1px}
+.search input,#url{font:inherit;font-size:14px;color:var(--pine);background:none;border:none;width:100%;min-width:0;height:43px;outline:none}
+.search input::placeholder{color:#627871;font-size:13px}
+#filters{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:12px 0}
+#filters button{min-height:32px;font-size:13px;border-radius:18px}
+#filters button:hover,#list button.pointing{background:#e5eadd}
+#filters button[aria-pressed=true]{background:var(--pine);color:var(--ivory)}
+#guide .map{flex:none;width:100%;max-width:clamp(236px,40dvh,380px);align-self:center;aspect-ratio:380/240;margin-bottom:0;cursor:crosshair}
+#guide .map img{width:100%;height:auto}
+#guide .map button{font-size:12px;padding:4px 9px;transform:translate(calc(-100% - 20px),-50%)}
+#guide .map button.east{transform:translate(20px,-50%)}
+#guide .map button:before{content:"";position:absolute;width:20px;left:100%;border-top:1px solid #274e43;box-shadow:0 1px #fff8}
+#guide .map button:after{content:"";position:absolute;left:calc(100% + 17px);width:4px;height:4px;background:var(--pine);border-radius:50%;border:1px solid #fffbec}
+#guide .map button.east:before{left:-20px}
+#guide .map button.east:after{left:-23px}
+#here{position:absolute;z-index:1;transform:translate(-50%,-50%);width:11px;height:11px;border:2px solid white;box-shadow:0 0 0 5px #bf752635,0 0 4px #442d188c;background:#c77921;border-radius:100%;pointer-events:none}
+#guide.expanded .map{display:none}
+.guideLine{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#536e65;padding:13px 2px 10px;border-bottom:1px solid #153c352e}
+#matches{font-weight:600;color:#28544b}
+#list{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#557b6959 transparent;min-height:0}
+#list button{min-height:41px;padding:10px 4px;gap:7px;text-align:left;line-height:1.45}
+#list button i{flex:none}
+#list button:focus-visible{outline-offset:-3px}
+#list button.active{color:#904912}
+#list button small{font:400 12px/1.4 system-ui,sans-serif;letter-spacing:0;margin:0 0 0 auto;white-space:nowrap;color:#537267}
+#guide.expanded #list{grid-template-columns:1fr;max-height:57dvh}
+#guide.expanded #list button{padding:12px 7px;gap:10px}
+#guide.expanded #list i{width:20px;text-align:center}
+#guide.expanded #list .views{margin-left:0}
+.mapPoint:before{content:"";display:inline-block;height:8px;width:8px;border:1.5px solid #588177;border-radius:50%;margin-bottom:1px}
+.empty{font-size:14px;line-height:1.8;padding:26px 10px;color:#47645b;text-align:center}
+.keys{display:grid;grid-template-columns:100px 1fr;gap:8px 14px;font-size:13px;line-height:1.7;padding:14px 16px;background:#1741370c;border-radius:10px}
+.keys dt{color:#21584d;font-weight:700}
+.keys dd{margin:0}
+#url{margin-top:12px;border:1px solid #18453660;border-radius:9px;padding:0 10px;background:white}
+#copy p{font-size:14px}
+@media(max-width:720px){
+ #guide[open]{width:min(94vw,440px);padding:17px;margin-top:4dvh;max-height:92dvh}
+ #guide .map button{font-size:11px;padding:4px 8px}
+ #guide .dialogTop{margin-bottom:10px}
+ #guide #list button{font-size:13px;gap:5px;padding-inline:1px}
+ #guide #search{font-size:16px}
+ #filters button{font-size:12px}
+ #filters{margin:9px 0}
+ #back{padding:0}
+ #place.long{font-size:clamp(19px,5.5vw,26px);line-height:1.35;max-width:calc(100vw - 128px)}
+ #notice{top:75px}
+ .cluster button{height:35px}
+}
+@media(max-width:398px){
+ header:has(#back:not([hidden])) #home img{display:none}
+ #guide .search input::placeholder{font-size:12px}
+}
+@media(max-width:359px){
+ header:has(#back:not([hidden])) #directory{font-size:0;gap:0;padding:0;width:37px}
+ #guide[open]{padding:13px}
+ #guide #list{column-gap:6px}
+ #guide #list button{font-size:12px;gap:3px}
+ #guide #list button .views{width:11px}
+}
+@media(max-height:690px){
+ #guide[open]{margin-top:2.5dvh;max-height:95dvh}
+ .cluster button{height:31px}
+ aside{gap:6px;top:40%}
+}
+@media(max-height:550px){
+ #guide[open]{width:min(650px,94vw);display:grid;grid-template-columns:.92fr 1.08fr;grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"head matches" "search list" "filters list" "map list";gap:6px 15px;padding:15px}
+ #guide .dialogTop{grid-area:head;margin:0}
+ #guide .search{grid-area:search}
+ #guide #filters{grid-area:filters;margin:0}
+ #guide .map{grid-area:map;max-width:calc((95dvh - 158px)*1.58333)}
+ #guide .map button{font-size:10px;padding:3px 5px}
+ #guide .guideLine{grid-area:matches;padding:4px 0}
+ #guide #list{grid-area:list;max-height:73dvh;grid-template-columns:1fr}
+ #guide.expanded .map{display:block}
+ aside{top:45%;gap:5px}
+ .cluster button{height:28px;width:33px}
+ #full{display:none}
+ #notice{top:59px}
+}
+@media(max-height:400px){
+ #guide #search{height:34px}
+ #guide #filters button{font-size:11px;min-height:26px}
+ aside{grid-template-columns:repeat(2,34px);gap:6px;top:45%}
+ .compass{grid-column:2}
+ aside .cluster button{height:32px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;scroll-behavior:auto!important}}
