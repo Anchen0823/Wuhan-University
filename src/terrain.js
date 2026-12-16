@@ -7,13 +7,15 @@ function heights(land){
  const cells=new Map(),step=32
  const key=(x,z)=>x+z*512
  const bin=x=>Math.floor(x/step)
- const vertices=Array.from({length:position.count},(_,i)=>
-  new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(land.matrixWorld))
+ const vertices=new Float32Array(position.count*3),point=new T.Vector3()
+ for(let i=0;i<position.count;i++){
+  point.fromBufferAttribute(position,i).applyMatrix4(land.matrixWorld).toArray(vertices,i*3)
+ }
  const indices=index.array
  for(let i=0;i<indices.length;i+=3){
-  const a=vertices[indices[i]],b=vertices[indices[i+1]],c=vertices[indices[i+2]]
-  const x0=bin(Math.min(a.x,b.x,c.x)),x1=bin(Math.max(a.x,b.x,c.x))
-  const z0=bin(Math.min(a.z,b.z,c.z)),z1=bin(Math.max(a.z,b.z,c.z))
+  const a=3*indices[i],b=3*indices[i+1],c=3*indices[i+2],v=vertices
+  const x0=bin(Math.min(v[a],v[b],v[c])),x1=bin(Math.max(v[a],v[b],v[c]))
+  const z0=bin(Math.min(v[a+2],v[b+2],v[c+2])),z1=bin(Math.max(v[a+2],v[b+2],v[c+2]))
   for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
    const k=key(x,z)
    if(!cells.has(k))cells.set(k,[])
@@ -24,14 +26,15 @@ function heights(land){
   const cell=cells.get(key(bin(x),bin(z)))
   if(!cell||x< -1801||x>1441||z< -2251||z>1591)return 0
   for(const i of cell){
-   const a=vertices[indices[i]],b=vertices[indices[i+1]],c=vertices[indices[i+2]]
-   const u=b.x-a.x,v=b.z-a.z,p=c.x-a.x,q=c.z-a.z
+   const a=3*indices[i],b=3*indices[i+1],c=3*indices[i+2]
+   const u=vertices[b]-vertices[a],v=vertices[b+2]-vertices[a+2]
+   const p=vertices[c]-vertices[a],q=vertices[c+2]-vertices[a+2]
    const det=u*q-v*p
    if(Math.abs(det)<1e-9)continue
-   const f=((x-a.x)*q-(z-a.z)*p)/det
+   const f=((x-vertices[a])*q-(z-vertices[a+2])*p)/det
    if(f<-.0001||f>1.0001)continue
-   const g=(u*(z-a.z)-v*(x-a.x))/det
-   if(g>=-.0001&&f+g<=1.0001)return Math.max(.08,a.y+f*(b.y-a.y)+g*(c.y-a.y))
+   const g=(u*(z-vertices[a+2])-v*(x-vertices[a]))/det
+   if(g>=-.0001&&f+g<=1.0001)return Math.max(.08,vertices[a+1]+f*(vertices[b+1]-vertices[a+1])+g*(vertices[c+1]-vertices[a+1]))
   }
   return 0
  }
@@ -41,11 +44,15 @@ export function spatialIndex(meshes,camera){
  const land=meshes.find(m=>m.material.name==='Relief')
  const ground=heights(land)
  const ray=new T.Raycaster(),point=new T.Vector3()
- const items=meshes.map(mesh=>{
-  const geo=mesh.geometry
-  if(!geo.boundingBox)geo.computeBoundingBox()
-  return {mesh,box:geo.boundingBox.clone().applyMatrix4(mesh.matrixWorld)}
- })
+ const items=[]
+ function append(batch){
+  for(const mesh of batch){
+   const geo=mesh.geometry
+   if(!geo.boundingBox)geo.computeBoundingBox()
+   items.push({mesh,box:geo.boundingBox.clone().applyMatrix4(mesh.matrixWorld)})
+  }
+ }
+ append(meshes)
  // Broad phase before testing facade triangles. Ignore the sky and tree
  // instances so a canopy doesn't steal a click on the building behind it.
  function pick(x,y){
@@ -53,6 +60,7 @@ export function spatialIndex(meshes,camera){
   ray.setFromCamera(new T.Vector2(2*x/innerWidth-1,1-2*y/innerHeight),camera)
   const candidates=[]
   for(const item of items){
+   if(!item.mesh.visible)continue
    if(!ray.ray.intersectBox(item.box,point))continue
    const near=item.box.containsPoint(camera.position)?0:point.distanceTo(camera.position)
    candidates.push({mesh:item.mesh,near})
@@ -71,5 +79,5 @@ export function spatialIndex(meshes,camera){
   }
   return hit
  }
- return {pick,ground}
+ return {pick,ground,append}
 }

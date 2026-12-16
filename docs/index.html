@@ -8,16 +8,18 @@
 <meta property="og:image" content="https://anchen0823.github.io/Wuhan-University/preview.png">
 <title>武汉大学 · 珞珈山三维校园 | Wuhan University</title>
 <link rel="icon" href="./mark.svg">
-  <script type="module" crossorigin src="./assets/index-ZY_3JVfc.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/three-Dr4sU0L8.js">
-  <link rel="modulepreload" crossorigin href="./assets/shading-B6nLdeL8.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-BMHXHcwy.css">
+  <script type="module" crossorigin src="./assets/index-Jn01g2os.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/three-3vX2W9U1.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-BEpESYOT.css">
+  <link rel="preload" as="fetch" crossorigin="anonymous" href="./campus.glb?v=776e5282a77e">
+  <link rel="preload" as="fetch" crossorigin="anonymous" href="./groves.json?v=59ccb277040f">
 </head>
 <body>
 <main id="stage" aria-label="武汉大学三维校园"></main>
 <div id="shade"></div>
 <svg id="selection" aria-hidden="true" hidden><path></path></svg>
 <div id="notice" role="status" aria-live="polite"></div>
+<div id="loadingArea" class="glass" role="status" hidden>正在载入附近建筑</div>
 <header>
  <button id="home" aria-label="返回樱顶"><img src="./mark.svg" alt=""><span>武汉大学<small>WUHAN UNIVERSITY</small></span></button>
  <div class="row">
@@ -36,14 +38,28 @@
 <footer>
  <div class="caption">
   <div class="kicker"><div id="count"></div><button id="viewpoint" class="glass" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.7-6.6 10-6.6S22 12 22 12s-3.7 6.6-10 6.6S2 12 2 12Z"/><circle cx="12" cy="12" r="3.1"/></svg><span>地面视角</span></button></div>
+  <button id="startRoute" class="glass" hidden title="查看国软到竹园操场的沿途高差"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" aria-hidden="true"><path d="m2 18 7-10 4 6 3-4 6 8H2ZM9 8V2l6 2-6 2"/></svg>沿坡漫游</button>
   <h1 id="place" aria-live="polite"></h1><p id="desc"></p>
  </div>
+ <section id="routePanel" class="glass" hidden aria-label="国软到竹园操场漫游">
+  <div class="routeBar">
+   <button id="routePlay" title="播放或暂停漫游"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path/></svg></button>
+   <strong id="routeLabel"></strong><span id="routeGrade" title="相对 20 舍庭院的估计高差"></span>
+   <button id="routeSpeed" title="切换速度">4 m/s</button><button data-icon="close" id="routeClose" title="退出漫游"></button>
+  </div>
+  <div class="routeGraph">
+   <svg preserveAspectRatio="none" viewBox="0 0 600 40" aria-hidden="true"><path id="routeFill"/><path id="routeLine"/></svg>
+   <div id="routeCursor"></div><input type="range" min="0" max="671" step="any" value="0" aria-label="沿国软到竹园操场移动" id="routeSlider">
+  </div>
+  <div class="routeText"><span>20 舍</span><span id="routeDist"></span><span>竹园操场</span></div>
+  <div class="routeHint">拖动剖面看沿途 · 高差相对起点估算</div>
+ </section>
  <div class="row pager"><button class="circle glass" data-icon="prev" id="prev" title="上一处"></button><button class="circle ivory" data-icon="next" id="next" title="下一处"></button></div>
  <nav aria-label="切换景点"></nav>
 </footer>
 <dialog id="guide" aria-labelledby="guideTitle">
  <div class="dialogTop"><h2 id="guideTitle">校园导览</h2><button title="关闭导览" data-icon="close"></button></div>
- <label class="search" data-icon="search"><input type="search" id="search" aria-label="查找校园地点" placeholder="试试计院、信图、18舍" autocomplete="off" spellcheck="false" aria-controls="list" enterkeyhint="search"></label>
+ <label class="search" data-icon="search"><input type="search" id="search" aria-label="查找校园地点" placeholder="试试国软 C4、20 舍、星湖" autocomplete="off" spellcheck="false" aria-controls="list" enterkeyhint="search"></label>
  <div id="filters" role="group" aria-label="筛选地点"></div>
  <div class="map" id="map"><img src="./guide.svg" alt="校园轮廓图，北向上" draggable="false"><span id="here" title="当前视角中心"></span></div>
  <div class="guideLine"><span id="matches" role="status"></span><span id="hint">点地图可定位</span></div>
@@ -52,6 +68,7 @@
 <dialog id="about" aria-labelledby="aboutTitle"><div class="dialogTop"><h2 id="aboutTitle">游览与操作</h2><button title="关闭说明" data-icon="close"></button></div>
 <p>左键拖动平移，按住 <strong>Shift</strong> 再用左键拖动旋转。鼠标指向想看的位置，滚轮缩放。手机单指旋转，双指平移或捏合缩放。</p>
 <p>点选有名称的楼栋可定位，双击或双点可拉近查看。点「校园导览」可按简称或楼号搜索。小地图上的圆点表示当前视角中心。</p>
+<p>在国软 C4 或星湖路点「沿坡漫游」，可播放或拖动坡度剖面，沿西区走向竹园操场。高差以 20 舍庭院为起点估算，仅供观察模型。</p>
 <dl class="keys">
  <dt>/ 或 M</dt><dd>搜索地点 / 打开导览</dd>
  <dt>W A S D</dt><dd>平移视角</dd>

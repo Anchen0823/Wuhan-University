@@ -35,6 +35,8 @@ footer{position:fixed;left:var(--edge);right:var(--edge);bottom:max(23px,env(saf
 .kicker{display:flex;align-items:center;gap:18px}
 #viewpoint{height:31px;padding:0 12px;pointer-events:auto;font-size:12px;gap:7px;letter-spacing:.08em;border-color:#ffffff85}
 #viewpoint[hidden]{display:none}
+#loadingArea{position:fixed;left:var(--edge);top:104px;height:auto;font-size:12px;padding:8px 14px;pointer-events:none}
+#loadingArea[hidden]{display:none}
 #viewpoint svg{width:16px;height:16px}
 #count span{font:13px/1 Georgia,serif;letter-spacing:.1em;color:var(--ivory)}
 h1,h2,p{margin:0}

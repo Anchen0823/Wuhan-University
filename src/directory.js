@@ -21,6 +21,10 @@ const aliases={
  all:'武汉大学 武大 全景 全校鸟瞰 总览 全校 whu overview',
  r19725659:'总图 文理图书馆 新图 中心图书馆 图书馆总馆 library',
  w104218567:'15舍 16舍',w173419312:'一食堂 二食堂 清真食堂',w380915237:'三食堂 四食堂',
+ c4:'国软 国软C4 C4 20舍 20号宿舍 信息学部20舍 国软宿舍 国际软件学院 guoruan',
+ 'west-lab':'星湖实验楼 星湖综合实验大楼 国软实验楼 综合楼',
+ liesmars:'测绘遥感信息工程全国重点实验室 测绘遥感信息工程国家重点实验室 测绘国重 遥感国重 liesmars',
+ 'west-road':'国软到星湖 国软往星湖 西区坡道 上下坡 星湖三路 竹园操场方向',
  xinghu:'星湖 九曲桥 曲桥 星湖九曲桥 星湖公园 xinghu',
  grove:'竹园 竹林 竹林小径 坡亭 碧华轩',
  stonegarden:'星湖石径 石桌凳 汀步 小花园 石板路',
@@ -42,6 +46,9 @@ export const buildings=catalog.map(building)
 export const locations=places.concat(buildings)
 export const indexOf=id=>locations.findIndex(p=>p.id===id)
 export const specialViews=[
+ {id:'c4',mode:'detail',name:'20 舍 · 院门外的坡道',words:'院门外的坡道 楼间坡道'},
+ {id:'west-lab',mode:'detail',name:'国软 · 楼南停车场',words:'楼南停车场 共享电动车'},
+ {id:'west-road',mode:'detail',name:'星湖三路 · 台阶',words:'台阶 西区台阶 星湖三路台阶'},
  {id:'zhuyuan',mode:'detail',name:'竹园操场 · 主席台',words:'白篷 主席台 白棚 看台'},
  {id:'lei',mode:'detail',name:'雷军科技楼 · 书形雕塑',words:'书形雕塑 书本雕塑 书型雕塑'},
  {id:'xinghu',mode:'detail',name:'星湖 · 博望亭',words:'博望亭 临水亭 湖心亭 六角亭'},
@@ -88,6 +95,7 @@ export function findPlaces(query='',scope='tour'){
    // A number denotes the whole dormitory or classroom number (7 ≠ 17).
    if(!terms.every(t=>r.keys.some(k=>matches(k,t))))continue
    if(r.title===exact)score+=60
+   if(p.id==='c4'&&/^(信部|信息学部)?20舍$/.test(exact))score+=70
    for(const t of terms)score+=r.keys.includes(t)?25:r.title.startsWith(t)?14:r.title.includes(t)?8:0
    if(r.mode&&!terms.some(t=>specialViews.some(v=>v.id===p.id&&v.words.includes(t))))continue
   }
@@ -99,6 +107,9 @@ export function findPlaces(query='',scope='tour'){
 // A scene mesh can contain many buildings. Pick the actual footprint instead
 // of assigning a whole rendering batch to whichever name it carries.
 const groups=[
+ ['国软 C4','c4'],['国软 · 星湖综合实验大楼','west-lab'],['国软 · 楼南停车场','west-lab'],
+ ['西区步道','west-road'],
+ ['测绘遥感实验室','liesmars'],
  ['星湖路咖啡店','coffee'],['星湖石径','stonegarden'],['竹园坡亭','grove'],
  ['星湖路','lake-road'],['星湖','xinghu'],
  ['樱顶','library'],['樱园','sakura'],['正门牌坊','gate'],['九一二操场','field'],

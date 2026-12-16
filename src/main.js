@@ -2,14 +2,14 @@ import * as T from 'three'
 import {CampusControls} from './controls.js'
 import {spatialIndex} from './terrain.js'
 import {createGuide} from './guide.js'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import {streamCampus} from './stream.js'
+import {along,routePanel,length as routeLength} from './route.js'
 import {locations as places,tourSize,indexOf,placeAt,atPoint} from './directory.js'
 import {paintField} from './field.js'
 
-import {contact,surface,skyline} from './light.js'
+import {surface,skyline} from './light.js'
 import {season,lakeside,pondReflection,accents} from './xinghu.js'
-let effect,reflect,illuminate
+let effect,reflect,illuminate,stream,trail
 const snowCaps=[]
 function draw(){
  dome.position.copy(camera.position)
@@ -92,6 +92,7 @@ function show(index){
  current=index
  setLighting()
  const p=places[index]
+ if(ready)stream.select(p)
  if(index<tourSize)anchor=index
  else{
   const area=indexOf(({信息学部:'it',医学部:'med',文理学部:'arts',工学部:'eng'})[p.area])
@@ -103,8 +104,9 @@ function show(index){
  $('count').innerHTML='<b>'+(index<tourSize?num(index):'地图')+'</b><i></i>'+p.area
  $('desc').textContent=p.desc
  $('viewpoint').hidden=!p.walk
+ $('startRoute').hidden=!['it','c4','west-lab','west-road','xinghu','lake-road','zhuyuan'].includes(p.id)
  const next=nextView()
- const label=next==='walk'?'地面视角':next==='detail'?p.feature:lakeside.has(p.id)?'返回全貌':p.id==='zhuyuan'?'操场全貌':'建筑全貌'
+ const label=next==='walk'?'地面视角':next==='detail'?p.feature:lakeside.has(p.id)||p.id==='west-road'?'返回全貌':p.id==='zhuyuan'?'操场全貌':'建筑全貌'
  $('viewpoint').querySelector('span').textContent=label
  $('viewpoint').title='切换到'+$('viewpoint').querySelector('span').textContent+' (V)'
  document.querySelectorAll('[data-place]').forEach(b=>{
@@ -136,11 +138,13 @@ function orbit(on){
  $('orbit').setAttribute('aria-pressed',String(on))
 }
 function interrupt(){
+ trail?.pause()
  tween=null
  if(controls.autoRotate)orbit(false)
  modified=true
 }
 function preset(index,viewMode){
+ if(viewMode==='route')return along(trail.distance,camera.aspect)
  const p=places[index],view=viewMode?p[viewMode]:p
  const end=V(view.look)
  const width=index===overview ? .77 : p.id==='gate' ? 1.64 : p.id==='sakura' ? .58 : 1.13
@@ -179,22 +183,28 @@ function glide(arr,instant=false,local=false){
  }
  dirty=true
 }
-function fly(i,instant=false,desired='',custom=null,record='push'){
+function fly(i,instant=false,desired='',custom=null,record='push',distance=0){
  const index=i<0||i>=places.length?0:i
  const p=places[index]
- const next=(desired==='walk'||desired==='detail')&&p[desired]?desired:''
+ const follow=desired==='route'&&p.id==='west-road'
+ const next=follow?'route':(desired==='walk'||desired==='detail')&&p[desired]?desired:''
  const hash=route(index,next)+(custom?'@'+coords(custom):'')
  const repeat=index===current&&next===mode
  if(record==='push'&&hash!==location.hash&&!(repeat&&!custom&&modified)){
   // Save the view we are leaving, even when it no longer matches a preset.
-  history.replaceState({whu:serial,pose:tween?.goal||pose(),anchor,modified},'')
+  history.replaceState({whu:serial,pose:tween?.goal||pose(),anchor,modified,distance:trail.distance},'')
   history.pushState({whu:++serial},'',hash)
  }else if(record!=='restore'){
   history.replaceState({whu:serial},'',hash)
  }
  controls.stop();orbit(false)
+ trail.hide()
  mode=next;modified=!!custom
  show(index)
+ if(follow){
+  trail.start(distance,!reduce&&record==='push')
+  return
+ }
  glide(custom||preset(index,mode),instant,repeat&&!!custom)
 }
 function restore(instant=false){
@@ -207,13 +217,15 @@ function restore(instant=false){
  if(Number.isInteger(state.anchor)&&state.anchor>=0&&state.anchor<tourSize)anchor=state.anchor
  const arr=validPose(state.pose)?state.pose:data?.split(',').map(Number)
  const idx=indexOf(id)
- fly(Math.max(0,idx),instant,view,idx>=0&&validPose(arr)?arr:null,'restore')
+ const distance=state.distance??Number(data)
+ fly(Math.max(0,idx),instant,view,idx>=0&&validPose(arr)?arr:null,'restore',
+     Number.isFinite(distance)?T.MathUtils.clamp(distance,0,routeLength):0)
  if(typeof state.modified==='boolean')modified=state.modified
  if(!Number.isInteger(state.whu))history.replaceState({whu:serial},'')
 }
 async function share(){
  const url=new URL(location.href)
- url.hash=route(current,mode)+'@'+coords(tween?.goal||pose())
+ url.hash=route(current,mode)+'@'+(mode==='route'?trail.distance.toFixed(2):coords(tween?.goal||pose()))
  try{
   await navigator.clipboard.writeText(url.href)
   notice('已复制当前视角链接')
@@ -254,8 +266,9 @@ function refreshShadow(){
 const pins=[]
 function addPins(){
  const anchors={
+  c4:[-998.2,-1139.5,37.5],'west-lab':[-927,-1136,63],
   cs:[-772,102,40],zall:[-782,-78,38],lei:[-794,-340,59],zhenhua:[-633,-324,43],
-  zhuyuan:[-411,-1107,26],'it-library':[-412,-950,43],
+  zhuyuan:[-411,-1107,26],'it-library':[-412,-950,43],liesmars:[-502,-1152,35],
   xinghu:[-577.45,-1147.45,21.6],coffee:[-553.5,-1091,22],grove:[-612,-1169,23],
   stonegarden:[-592,-1115,17.9],'lake-road':[-603,-1101,20],
   arts:[-276,-146,45], eng:[-278,640,36], med:[-995,1832,36],it:[-517,-1106,37],
@@ -274,7 +287,7 @@ function addPins(){
 function projectPins(){
  const d=controls.target.distanceTo(camera.position),used=[]
  const far=d>2300
- const which=far?['arts','med','it','eng','luojia']:['cs','zall','lei','zhenhua','zhuyuan','it-library','xinghu','grove','coffee','stonegarden','lake-road','gate',d>530?'hill':'library','hall','gym','field','museum','luojia','science','sakura']
+ const which=far?['arts','med','it','eng','luojia']:['c4','west-lab','cs','zall','lei','zhenhua','zhuyuan','it-library','xinghu','liesmars','grove','coffee','stonegarden','lake-road','gate',d>530?'hill':'library','hall','gym','field','museum','luojia','science','sakura']
  for(const {id,i,point,button} of pins){
   button.hidden=true
   if(d<(lakeside.has(id)?86:places[i].walk?265:345)||tween||!which.includes(id)||(!far&&i===current))continue
@@ -291,7 +304,8 @@ function projectPins(){
 function frame(now){
  requestAnimationFrame(frame)
  if(!ready)return
- const step=Math.min(.05,(now-previous)/1000);previous=now
+ const step=Math.min(mode==='route' ? .2 : .05,(now-previous)/1000);previous=now
+ if(mode==='route')trail.tick(step)
  if(tween){
   const {start,end,a,b,begin,ms,lift,f,to}=tween
   const v=Math.max(0,Math.min(1,(now-begin)/ms)),t=v*v*(3-2*v),w=Math.sin(t*Math.PI)
@@ -308,6 +322,7 @@ function frame(now){
   refreshShadow()
   $('north').firstElementChild.style.transform='rotate('+controls.getAzimuthalAngle()+'rad)'
   draw();projectPins();highlight()
+  if(!tween&&(modified||mode==='route'))stream.move(controls.target.x,-controls.target.z,controls.radius)
   dirty=false
  }
 }
@@ -316,6 +331,7 @@ function plant(prototypes,rows){
  const batches=new Map()
  for(const [i,[x,y,z,h,k,v]] of rows.entries()){
   const id='Grove_'+k+'_'+v,cell=Math.floor((x+1600)/880)+8*Math.floor((y+1600)/880)
+  if(!prototypes.has(id))continue
   const key=id+'-'+cell
   if(!batches.has(key))batches.set(key,{id,matrices:[]})
   const m=new T.Matrix4().makeRotationY(i*2.39996)
@@ -352,6 +368,12 @@ function mapMove(x,y){
  fly(overview,false,'',[x,z+d,-y+d*.63,x,z,-y,41])
 }
 function bind(){
+ document.querySelector('.kicker').append($('startRoute'))
+ trail=routePanel({
+  seek:distance=>{controls.stop();orbit(false);glide(along(distance,camera.aspect),true)},
+  close:()=>{if(serial>0)history.back();else fly(indexOf('c4'),true,'',null,'reset')}
+ })
+ $('startRoute').onclick=()=>fly(indexOf('west-road'),true,'route')
  const nav=document.querySelector('nav')
  for(let i=0;i<tourSize;i++){
   const b=document.createElement('button')
@@ -362,7 +384,7 @@ function bind(){
  const openGuide=createGuide({choose:(i,v)=>fly(i,false,v),move:mapMove})
  const guide=focusSearch=>{
   controls.stop();orbit(false)
-  openGuide(current,mode,controls.target,focusSearch)
+  trail.pause();openGuide(current,mode,controls.target,focusSearch)
  }
  const move=step=>fly((anchor+tourSize+step)%tourSize)
  const reset=()=>fly(current,false,mode,null,'reset')
@@ -384,7 +406,7 @@ function bind(){
  $('prev').onclick=()=>move(-1)
  $('next').onclick=()=>move(1)
  $('directory').onclick=()=>guide(!low())
- $('info').onclick=()=>{controls.stop();orbit(false);$('about').showModal()}
+ $('info').onclick=()=>{trail.pause();controls.stop();orbit(false);$('about').showModal()}
  for(const d of document.querySelectorAll('dialog')){
   d.querySelector('button').onclick=()=>d.close()
   d.onclick=e=>{if(e.target===d){
@@ -401,7 +423,7 @@ function bind(){
  }
  for(const [id,f] of [['zoomIn',.75],['zoomOut',4/3]])$(id).onclick=()=>controls.zoomBy(f)
  $('orbit').onclick=()=>{
-  controls.stop()
+  trail.pause();controls.stop()
   if(!controls.autoRotate){
    modified=true
    orbit(true)
@@ -434,10 +456,12 @@ function bind(){
    e.preventDefault();guide(true);return
   }
   if(e.ctrlKey||e.metaKey)return
+  if(e.target===$('routeSlider')&&key!=='escape')return
   if(controls.key(e)||e.repeat)return
   if(key==='arrowleft')move(-1)
   else if(key==='arrowright')move(1)
   else if(key==='home')fly(overview)
+  else if(key==='v'&&mode==='route')$('routeClose').click()
   else if(key==='v'&&places[current].walk)fly(current,false,nextView())
   else if(key==='r')reset()
   else if(key==='t')toggleLighting()
@@ -462,48 +486,60 @@ async function setup(){
   document.querySelector('.meter div').style.width=amount+'%'
   $('boot').querySelector('span').textContent=amount>88?'正在绘制校园':'正在载入珞珈山　'+Math.floor(amount)+'%'
  }
- const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
- const [glb,trees]=await Promise.all([
-  loader.loadAsync('./campus.glb?v='+__MODEL_REV__,e=>progress(5+Math.min(84,84*e.loaded/(e.total||21000000)))),
-  fetch('./groves.json?v='+__MODEL_REV__).then(r=>r.json())])
- const prototypes=new Map()
  const treeMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:1})
  surface(treeMaterial,true)
  const applied=new Set()
- let pond
- glb.scene.updateMatrixWorld(true)
- glb.scene.traverse(o=>{
-  if(!o.isMesh)return
-  if(o.name.startsWith('Grove_')){o.material=treeMaterial;prototypes.set(o.name,o);o.visible=false;return}
-  if(o.name.startsWith('竹园操场')&&o.material.name==='Track')paintField(o,renderer)
-  const m=o.material
-  if(!applied.has(m)){
-   surface(m,m.name==='Foliage')
-   applied.add(m)
-  }
-  if(m.name==='Pond')pond=o
-  if(m.name==='SnowCap')snowCaps.push(o)
-  if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
-  o.castShadow=!['Relief','Lake','Track','Pond','Showcase','LampStrip','WindowLight'].includes(m.name)
-  o.receiveShadow=true
-  if(m.name==='Tile'){m.roughness=.53}
-  if(m.name==='Lake'){m.roughness=.45}
-  pickable.push(o)
- })
- scene.add(glb.scene)
- if(pond)reflect=pondReflection(pond,scene,renderer,low())
+ let index
+ stream=streamCampus((glb,trees)=>{
+  const batch=[],prototypes=new Map()
+  let pond
+   glb.scene.updateMatrixWorld(true)
+   glb.scene.traverse(o=>{
+    if(!o.isMesh)return
+    if(o.name.startsWith('Grove_')){o.material=treeMaterial;prototypes.set(o.name,o);o.visible=false;return}
+    if(o.name.startsWith('竹园操场')&&o.material.name==='Track')paintField(o,renderer)
+    const m=o.material
+    if(!applied.has(m)){
+     surface(m,m.name==='Foliage')
+     applied.add(m)
+    }
+    if(m.name==='Pond')pond=o
+    if(m.name==='SnowCap'){snowCaps.push(o);o.visible=!!season.value}
+    if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
+    o.castShadow=!['Relief','Lake','Track','Pond','Showcase','LampStrip','WindowLight'].includes(m.name)
+    o.receiveShadow=true
+    if(m.name==='Tile'){m.roughness=.53}
+    if(m.name==='Lake'){m.roughness=.45}
+    batch.push(o)
+   })
+   scene.add(glb.scene)
+   if(pond)reflect=pondReflection(pond,scene,renderer,low())
+  if(prototypes.size)plant(prototypes,trees)
+  if(index)index.append(batch)
+  else pickable.push(...batch)
+  renderer.shadowMap.needsUpdate=dirty=true
+ },notice)
+ const first=places[Math.max(0,indexOf(location.hash.slice(1).split(/[/@]/)[0]))]
+ await stream.boot(first,progress)
  illuminate=accents(scene,low())
- plant(prototypes,trees)
  progress(96)
- const index=spatialIndex(pickable,camera)
+ index=spatialIndex(pickable,camera)
  controls=new CampusControls(camera,$('stage'),index,{change:()=>{dirty=true},interrupt,focus:focusPoint,select},reduce)
  bind();addPins();restore(true);refreshShadow()
- effect=contact(renderer,scene,camera);effect?.resize()
  draw()
  ready=true;progress(100)
  document.body.dataset.ready='true'
  requestAnimationFrame(frame)
- requestAnimationFrame(()=>{$('boot').classList.add('hidden');$('boot').setAttribute('aria-hidden','true')})
+ requestAnimationFrame(()=>{
+  $('boot').classList.add('hidden');$('boot').setAttribute('aria-hidden','true')
+  stream.select(places[current])
+  // Present an interactive, naturally lit frame before optional screen-space shading.
+  requestAnimationFrame(()=>import('./contact.js').then(({contact})=>{
+   effect=contact(renderer,scene,camera)
+   effect?.resize()
+   dirty=true
+  }).catch(error=>console.warn('Ambient occlusion unavailable',error)))
+ })
 }
 setup().catch(error=>{
  console.error(error)

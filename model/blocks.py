@@ -9,6 +9,10 @@ rng=random.Random(1216)
 O=Path(__file__).resolve().parents[1]/'output'
 blocks=pickle.load(open(O/'blocks.dat','rb'))
 directory=[]
+# The west walk passes within a few metres of these buildings. Keep the
+# footprint (including B4's two curved ends), adding detail only at this scale.
+west_fronts={104218566,104218586,104218610,104218611,104372384,104372393,1036561024,
+             1037024049,1337114125,1480944412,1495928548,104218574,1047817723,104372385}
 def floatval(s,v):
     try:return float(s.split(';')[0].strip(' m'))
     except:return v
@@ -42,14 +46,17 @@ for id,p,holes,t,j,lo,b,area in blocks:
     z=b+height
     # From the same footprints, grade and roof heights used by the scene.
     # Keep map-only buildings out of the curated tour. 18舍 has its own mesh.
-    if j<4 and name and (id not in L.custom or id==953298307 or id in L.lake_blocks) and id!=1444619751:
+    if j<4 and name and (id not in L.custom or id==953298307 or id in L.special_blocks) and id!=1444619751:
         directory.append(['w'+str(id) if id>0 else 'r'+str(-id),name,j,round(b,2),
-                          round(46.55 if id==953298307 else L.lake_blocks.get(id,height),2),
+                          round(46.55 if id==953298307 else L.special_blocks.get(id,height),2),
                           [[round(a,1),round(d,1)] for a,d in p]])
     facade=rng.choice(['d6c7b5','e0d5c5','c7b39a','d7cdbb','dcc8ae','b99c83','c6bcb0'])
     if '舍' in name:facade=rng.choice(['bf8b72','d0aa8c','ddd1ae','d4bca5','cda590'])
     if historic:facade='c7b99d'
     if library:facade='e1d6b9'
+    if id in west_fronts:
+        facade='dcd7c8' if t['building']!='dormitory' else 'd7c6ad'
+        if id==104372393:facade='bfab96'
     slot=['文理学部','工学部','信息学部','医学部','城市肌理'][j]
     label=slot+' · '+(name if name and (area>1600 or historic) else f'{int(x//240)}_{int(y//240)}')
     # Consume the same random choices so unrelated facades keep their colours.
@@ -77,10 +84,10 @@ for id,p,holes,t,j,lo,b,area in blocks:
                 with frame(*a,atan2(dy,dx)):
                     wall(0,w,0,lo,z,facade)
                     if j==4:
-                        if -1200<x<-755 and -590<y<275 and w>5:
+                        if ((-1200<x<-755 and -590<y<275) or (-1175<x<-740 and -1370<y<-880)) and w>5:
                             for k in range(level):
                                 d=height/level
-                                wall(.47,w-.47,-.12,b+(k+.28)*d,b+(k+.78)*d,'94a5a5')
+                                wall(.47,w-.47,-.12,b+(k+.28)*d,b+(k+.78)*d,'94a5a5' if y>-880 else '7a9097')
                             for k in range(1,round(w/3.65)):
                                 u=w*k/round(w/3.65)
                                 wall(u-.27,u+.27,-.18,b,z,'dbd7c8')
@@ -102,11 +109,27 @@ for id,p,holes,t,j,lo,b,area in blocks:
                                 l=f*(.38 if library else .28)
                                 color=rng.choice(['56686a','344c50','486065','526368','47616b'])
                                 wall(center-l,center+l,-.115,u,u+dz*(.66 if library else .53),color)
+                                if id in west_fronts:
+                                    rim='dcdad0' if t['building']=='dormitory' else '929c9d'
+                                    for off in [-l,0,l]:
+                                        wall(center+off-.036,center+off+.036,-.154,u,u+dz*.54,rim)
+                                    wall(center-l,center+l,-.163,u+dz*.383,u+dz*.411,rim)
+                                    box(center,-.108,u-.062,l*2+.172,.356,.133,'bcb8a9')
+                                    if id in (1495928548,104218610,1036561024,1337114125,104372384) and f>2.9:
+                                        p0=center+.51*l
+                                        box(p0,-.238,u-.477,.792,.413,.52,'d7d6cf')
+                                        wall(p0-.307,p0+.085,-.453,u-.662,u-.287,'637076')
+                                        for j0 in range(3):
+                                            wall(p0-.307,p0+.085,-.466,u-.59+j0*.107,u-.566+j0*.107,'bec1be')
                                 if library or historic:
                                     wall(center-l,center+l,-.14,u-.14,u+.05,'f4e6cc')
                                     wall(center-.055,center+.055,-.14,u,u+dz*.62,'bcb6a4')
                             if library or (area>1400 and w>12):
                                 wall(0,w,-.152,u-.97,u-.59,'9c8e78' if not library else 'a4987e')
+                    if id in west_fronts and w>7:
+                        for i0 in range(0,n,4):
+                            u0=.154+i0*f
+                            box(u0,-.147,(lo+z)*.5,.098,.127,z-lo,'bfc2be')
     if area>330 and not pitched and j<4 and not historic:
         for a,d in sorted(zip(p,p[1:]+p[:1]),key=lambda l:-hypot(l[0][0]-l[1][0],l[0][1]-l[1][1]))[:1+int(area>1400)]:
             dx,dy=d[0]-a[0],d[1]-a[1];w=hypot(dx,dy)

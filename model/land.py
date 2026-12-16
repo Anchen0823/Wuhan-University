@@ -10,6 +10,7 @@ from shapely.ops import unary_union
 from PIL import Image,ImageDraw,ImageFilter,ImageChops
 import layout as L
 import star_site as site
+import west_site
 from geom import *
 R=Path(__file__).resolve().parents[1]
 O=R/'output'
@@ -46,6 +47,7 @@ def elevation(x,y):
  # The south court of Zhenhua is below the gate plaza. Its finish must
  # override the broad falloff from the gate, which otherwise buries the steps.
  for f,l,r,b,t,w in L.terraces:level(f,l,r,b,t,w)
+ h=west_site.terrain(x,y,h)
  a,b=local(x,y,L.admin)
  level(L.admin,-74,74,-246,27,29,22+9.97*clamp((b+47)/4))
  a,b=local(x,y,L.science)
@@ -59,6 +61,12 @@ def grid(x1,x2,y1,y2,d):
  a,b=np.meshgrid(np.arange(x1,x2+.01,d),np.arange(y1,y2+.01,d))
  return np.column_stack([a.ravel(),b.ravel()])
 cloud=[grid(xmin,xmax,ymin,ymax,15),grid(-795,980,-750,825,7.5)]
+# Match the break lines of the road grades, including the narrow stair flight.
+west_x=np.unique(np.r_[np.arange(-1052,-635,3.),west_site.xs])
+west_y=np.unique(np.r_[np.arange(-1214,-1031,3.),[v for v,_ in west_site.sections]])
+cloud.append(np.stack(np.meshgrid(west_x,west_y),-1).reshape(-1,2))
+cloud.append(grid(-495,-461,-1114,-1090,1))
+cloud.append(grid(-1003,-899,-1100,-927,3))
 for f,l,r,b,t,w in L.terraces:
  a,b=grid(l-6,r+6,b-6,t+6,5).T
  cloud.append(np.column_stack(world2(f,a,b)))
@@ -91,6 +99,7 @@ def height(x,y):
  a,b=p[:2]@([x,y]-p[2])
  return float(z[tri.simplices[t]]@[a,b,1-a-b])
 np.savez(O/'relief.npz',v=np.column_stack([xy,z]).astype('f'),f=tri.simplices.astype('i'))
+(R/'src'/'west-route.json').write_text(json.dumps(west_site.walk(height),separators=(',',':'))+'\n','utf8')
 print('Terrain',len(x),flush=True)
 # Orthophoto-free surface painting. One texel per metre, with 2x drafting.
 W,H=xmax-xmin,ymax-ymin
@@ -142,6 +151,7 @@ for g in sh.get_parts(zone.buffer(15)):polyfill(ImageDraw.Draw(border),g.exterio
 # Carry the context of the west-facing views out to the mapped city streets.
 edge_mask=Image.new('L',(W,H))
 ImageDraw.Draw(edge_mask).polygon(pixels([(-1225,310),(-772,310),(-748,-620),(-1150,-620)],1),fill=205)
+ImageDraw.Draw(edge_mask).polygon(pixels([(-1160,-918),(-798,-927),(-774,-1316),(-1150,-1326)],1),fill=203)
 border=ImageChops.lighter(border,edge_mask)
 border=border.filter(ImageFilter.GaussianBlur(42))
 ground=ground.resize((W,H),Image.Resampling.LANCZOS)
@@ -191,7 +201,9 @@ beds=[(L.computing,-80,80,-34,10),(L.zall,-49,68,-61,131),
       (L.lei,-39,75,-67,70),(L.lei,66,148,-23,8),
       (L.zhenhua,-62,22,-63,23),(L.zhuyuan,-59,60,-101,109),
       (L.it_library,-51,51,-33,39),(L.courts,-11,48,-68,70),
-      (L.dorm18,-36,36,-16,14)]
+      (L.dorm18,-36,36,-16,14),(L.c4,-37,104,-88,29),
+      ((-950,-1016,0,0),-46,54,-83,82),((-844,-1090,0,0),-55,51,-9,8),
+      ((-741,-1142,0,0),-13,11,-47,44)]
 planted=False
 # Cell jitter sampling gives an open understory between wooded masses.
 r=np.random.default_rng(1893)
@@ -261,6 +273,7 @@ for x,y in west[keep]:
 # Append the closely spaced planted rows after other districts so they don't
 # affect the seeded planting order outside the lakeside.
 for x,y,h,k in site.planting():tree(x,y,h,k)
+for x,y,h,k in west_site.planting():tree(x,y,h,k)
 print('Trees',len(trees),flush=True)
 (R/'public'/'groves.json').write_text(json.dumps(trees,separators=(',',':')))
 s=ImageChops.add(shade.filter(ImageFilter.GaussianBlur(3.2)),shade.filter(ImageFilter.GaussianBlur(9.2)),1.75)

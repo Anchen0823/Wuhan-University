@@ -9,6 +9,7 @@ sys.path.insert(0,str(ROOT/'model'))
 import layout as L,geom,gate,cherry,axis,details,trees
 import guiyuan,technology,zhuyuan,views,finish
 import starbridge,starpark,starstreet,star_finish,star_trees
+import guoruan,west_road,west_context
 from geom import placement,frame
 O=ROOT/'output'
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -65,6 +66,9 @@ zhuyuan.build()
 starbridge.build()
 starpark.build()
 starstreet.build()
+guoruan.build()
+west_road.build()
+west_context.build()
 trees.templates()
 star_trees.templates()
 with open(O/'architecture.dat','rb') as fh:geom.meshes.update(pickle.load(fh))
