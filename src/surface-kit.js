@@ -2,9 +2,10 @@ import * as T from 'three'
 
 // Loaded with the campus instead of the initial courtyard. Leaving the
 // texture objects in the uniforms permits a map to arrive after a mesh.
-const maps={road:{},limestone:{},aggregate:{},render:{},patina:{},sky:{},cover:{}}
+const maps={road:{},limestone:{},aggregate:{},render:{},patina:{},sky:{},cover:{},pressure:{}}
 export const cloud=maps.sky
 export const weathering=maps.patina
+export const bootPrint=maps.pressure
 
 export async function loadSurfaces(renderer,lite){
  const loader=new T.TextureLoader()

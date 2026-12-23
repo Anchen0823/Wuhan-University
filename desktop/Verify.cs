@@ -157,5 +157,8 @@ sealed partial class CampusWindow
         };
         File.WriteAllText(outputPath, JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
         if (saves == 0 || missing.Count > 0) throw new InvalidOperationException("Check downloads and resources in client.json.");
+        // The previous diagnostic becomes stale only after all checks pass.
+        var priorError = Path.Combine(evidence, "error.txt");
+        if (File.GetLastWriteTimeUtc(priorError) < run) File.Delete(priorError);
     }
 }

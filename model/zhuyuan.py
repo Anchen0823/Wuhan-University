@@ -2,7 +2,7 @@
 from math import sqrt
 from modern import *
 import layout as L
-from track_detail import high_bars, net, membrane, end_terraces, side_terraces
+from track_detail import high_bars, net, membrane, end_terraces, side_terraces, volleyball_net, hoop
 
 white='f6efdc'
 blue='629ba7'
@@ -59,8 +59,10 @@ def pitch():
     for s in (-1,1):
         with frame(-.6 if s>0 else 0,64.85*s):
             basketball()
-    for x in (-40.7,40.2):
-        with frame(x,-81.2):volleyball()
+    # Rotate the end courts to fit between the running radius and the
+    # curved steps. No paint crosses a lane or runs below the stands.
+    for side in (-1,1):
+        with frame(side*38.53,-75.99,side*.811):volleyball()
     high_bars()
 
 
@@ -78,7 +80,7 @@ def basketball():
     for s in (1,-1):
         with frame(s*14,0,s*pi/2):
             c='268357'
-            box(0,-2.05,.4,1,2,.48,c)
+            box(0,-2.05,.378,.917,1.872,.413,c)
             beam((0,-1.55,.47),(0,-1.75,3.26),.212,c)
             beam((0,-1.75,3.26),(0,-1.34,3.61),.204,c)
             beam((0,-1.34,3.61),(0,1.19,3.61),.182,c)
@@ -90,25 +92,16 @@ def basketball():
             for z in (3.14,4.18):box(0,1.2,z,1.8,.078,.054,c)
             for z in (3.32,3.73):box(0,1.232,z,.57,.04,.045,white)
             for a in (-.27,.27):box(a,1.232,3.52,.044,.04,.43,white)
-            loop=ring(0,1.54,.231,16)
-            for a,b in zip(loop,loop[1:]+loop[:1]):beam((*a,3.23),(*b,3.23),.038,'bb5534')
-            for j in range(8):
-                beam((*loop[2*j],3.22),(.132*cos(j*pi/4),1.54+.132*sin(j*pi/4),2.92),.016,white)
+            hoop()
 
 
 def volleyball():
     with material('Track'):
-        tile(0,0,.151,19.4,10.3,'868d83')
-        line([(-9,-4.5),(9,-4.5),(9,4.5),(-9,4.5)],.183,.104,white,True)
-        for x in (-3,0,3):line([(x,-4.5),(x,4.5)],.183,.08,white)
-    for y in (-5,5):cyl(0,y,1.49,.061,2.71,'2c4361',8)
-    for u in positions(9.92,46):
-        h=2.58+.09*(u/5)**2
-        box(0,u,h-.5,.016,.016,1,metal)
-    for j in range(7):
-        for i in range(-6,6):
-            def pt(k):return (0,k*5/6,1.58+j/6+.09*(k/6)**2)
-            beam(pt(i),pt(i+1),.039 if j==6 else .014,white if j==6 else metal)
+        tile(0,0,.151,18.17,9.14,'7c857f')
+        line([(-9,-4.5),(9,-4.5),(9,4.5),(-9,4.5)],.183,.061,white,True)
+        for x in (-3,0,3):line([(x,-4.5),(x,4.5)],.183,.059,white)
+    volleyball_net()
+
 
 def stands():
     end_terraces()

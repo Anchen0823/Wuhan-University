@@ -1,7 +1,8 @@
+import {sportsFinish} from './playing-surface.js'
 import * as T from 'three'
 import {rainUniforms,rainInputs,puddles} from './rain.js'
 import {season} from './xinghu.js'
-import {cloud,weathering,pit,pbrUniforms,detailed,atGrade,detailUniforms,snowShader} from './surface-kit.js'
+import {cloud,weathering,bootPrint,pit,pbrUniforms,detailed,atGrade,detailUniforms,snowShader} from './surface-kit.js'
 
 // The model and its windows share the C4 sky. Its azimuth includes the
 // courtyard's rotation relative to the east, up, south world frame.
@@ -45,6 +46,7 @@ export function surface(mat,isTree=false){
  const key=mat.name
  const snow=isTree||['Paint','Stone','Tile','Cladding','Granite','Track','Foliage','Fabric','Timber','Metalwork','Relief','Terrace','Tread','Deck','FootSlab','CarPaint'].includes(key)
  const coat=isTree||key==='Foliage'?'.91':key==='Track'?'.971':key==='Relief'?'.908':'.828'
+ const field=key==='Track'&&!!mat.map
  const wet=key==='Paving'||key==='Bitumen'
  const lamp={LampStrip:2.1,Lantern:5.3,SignLit:1.9,WindowLight:.87,Lettering_fff9ea:1.52}[key]
  if(key==='Showcase'){
@@ -66,11 +68,12 @@ export function surface(mat,isTree=false){
   diffuseColor.rgb*=1.+cover*(${grain}*(noise3(pos*17.)-.5)+.065*(noise3(pos*4.)-.5))+.035*(noise3(pos*.73)-.5);`
  // Reuse a compiled program for materials with identical shader additions.
  const tidal=key==='Revetment'||key==='Pontoon'
- const variant=[isTree,lake,glass,snow&&coat,wet,lamp,detail,grade,key==='Track',tidal,key==='LampStrip'].join('/')
+ const variant=[isTree,lake,glass,snow&&coat,wet,lamp,detail,grade,field,tidal,key==='LampStrip'].join('/')
  mat.customProgramCacheKey=()=>variant
  mat.onBeforeCompile=shader=>{
   shader.uniforms.winter=season
   shader.uniforms.patina=weathering
+  if(field)shader.uniforms.pressure=bootPrint
   if(detail)detailUniforms(shader,key)
   if(wet)Object.assign(shader.uniforms,rainUniforms)
   if(glass)shader.uniforms.hemisphere=cloud
@@ -82,6 +85,7 @@ export function surface(mat,isTree=false){
    pos=(modelMatrix*w).xyz;`)
   shader.fragmentShader=`uniform float winter;
   uniform sampler2D patina;
+  ${field?'uniform sampler2D pressure;':''}
   ${detail?pbrUniforms:''}
   ${grade?'uniform sampler2D groundCover;':''}
   ${wet?rainInputs:''}
@@ -97,14 +101,7 @@ export function surface(mat,isTree=false){
   if(detail||snow)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
    ${detail?pit:''}
-   ${key==='Track'?`
-     // The pitch is a mown surface, the surrounding track is granular.
-     float grass=smoothstep(.006,.068,diffuseColor.g-max(diffuseColor.r,diffuseColor.b));
-     vec2 blades=flatCoord*vec2(3.7,.83);
-     float nap=texture2D(patina,blades).g-.5;
-     diffuseColor.rgb*=mix(vec3(.91,.87,.87),vec3(.774,.866,.804)*(.99+.75*nap),grass);
-    `:''}
-   ${snow?snowShader(coat):''}
+   ${field?sportsFinish:snow?snowShader(coat):''}
    ${grade?`
     vec2 place=(pos.xz-vec2(-1048.,928.))/vec2(768.,320.);
     vec2 edge=min(place,1.-place);

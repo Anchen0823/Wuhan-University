@@ -68,6 +68,69 @@ def net():
             z=2.604-.124*y/1.12 if y<1.12 else 2.48-2.27*(y-1.12)/.86
             beam((side,y,.21),(side,y,z),.011,'edeae1')
 
+def volleyball_net():
+    # Steel shoes, winding drum, guy cables, parabolic selvedge and mesh.
+    with material('Metalwork'):
+        for s in (-1,1):
+            y=s*5.086
+            cyl(0,y,1.437,.046,2.557,'233654',12)
+            cyl(0,y,2.726,.052,.031,'5c6882',12)
+            cyl(0,y,.184,.11,.025,'535759',12)
+            cyl(0,y,.262,.066,.15,'31425c',12)
+            cyl(0,y,1.75,.056,.093,'233248',10)
+            for i in range(4):
+                u=tau*i/4
+                cyl(.086*cos(u),y+.086*sin(u),.203,.012,.014,'94938b',6)
+            for h in [1.652,2.683]:
+                beam((0,s*4.785,h-.01),(0,y,h),.013,'444343')
+                box(0,y+.025*s,h,.097,.094,.032,'495465')
+            if s==1:
+                tube((-.075,y,1.753),(.079,y,1.753),.052,'454d52',10)
+                beam((.089,y,1.75),(.089,y+.012,1.62),.014,'c7c3b7')
+                tube((.083,y+.012,1.62),(.155,y+.012,1.62),.014,'353732')
+        def cable(u,v):
+            y=u*4.787
+            return (.056*sin(pi*v)*cos(pi*u/2),y,
+                    1.659+v-.083*(1-u*u)-.055*(1-v)*(1-u*u))
+        for i in range(-48,49):
+            w=.029 if abs(i)==48 else .005
+            for j in range(2):
+                beam(cable(i/48,j/2),cable(i/48,(j+1)/2),w,'232932')
+        for i in range(11):
+            for j in range(-10,10):
+                a,b=cable(j/10,i/10),cable((j+1)/10,i/10)
+                beam(a,b,.005 if i not in [0,10] else .014,'232728')
+                if i==10 or i==0:
+                    h=.047 if i else .027
+                    for offset in [-.21,.21]:
+                        def rim(p):return p[0],p[1],p[2]+offset*h
+                        beam(rim(a),rim(b),h*.68,'373536')
+        for y in (-4.508,4.508):
+            box(0,y,2.111,.012,.036,.985,'a9aba7')
+
+
+def hoop():
+    # Height includes the rubber base. Drop net alternates loops with
+    # constricted knots. Indicate the tension springs under the board.
+    with material('Metalwork'):
+        box(0,1.258,3.18,.206,.109,.119,'973c2d')
+        for s in (-1,1):
+            tube((.074*s,1.264,3.123),(.123*s,1.44,3.212),.016,'a6462e')
+            tube((.071*s,1.303,3.222),(.071*s,1.434,3.222),.018,'cb603b')
+        def knot(i,j):
+            a=(i+.5*(j%2))*pi/6
+            r=[.231,.189,.156,.128,.123][j]
+            return (r*cos(a),1.628+r*sin(a),3.223-.104*j-.011*cos(2*a)*j/4)
+        rim=ring(0,1.628,.231,36)
+        for p,q in zip(rim,rim[1:]+rim[:1]):
+            tube((*p,3.223),(*q,3.223),.012,'cc5327')
+        for i in range(12):
+            for j in range(4):
+                for k in [0,1 if j%2 else -1]:
+                    beam(knot(i,j),knot(i+k,j+1),.0072,'efeee2')
+            beam(knot(i,4),knot(i+1,4),.008,'edeae1')
+
+
 def membrane():
     group('竹园操场 · 张拉膜与钢桁架')
     n=32
