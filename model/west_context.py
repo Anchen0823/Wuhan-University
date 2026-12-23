@@ -122,7 +122,7 @@ def wayside():
             for x in range(start,end):
                 z=height(x,y)
                 with material('Foliage'):
-                    oval(x,y,z+.32,.637,.529,.448,'587440' if x%3 else '617642',6,3)
+                    oval(x,y,z+.206,.453,.345,.296,'587440' if x%3 else '617642',6,3)
                 beam((x,y-v*.48,z+.093),(x+1,y-v*.48,height(x+1,y)+.093),.159,'aeac9f')
     for x in [-736,-674,-665,-647]:
         for i in range(8):

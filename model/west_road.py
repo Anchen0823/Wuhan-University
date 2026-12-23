@@ -1,11 +1,13 @@
-"""Raised paving, kerbs and stair flights on the measured west campus network."""
+"""Raised paving and stair flights on the mapped west campus, with estimated grades."""
 from pathlib import Path
 import json
 from math import hypot,ceil,atan2,pi
 from random import Random
 from geom import group,material,box,beam,shape,placement
-from modern import streetlight,rail,student,bicycle
+from modern import streetlight,student,bicycle
+from roadwork import Road,stair_rail,beds
 from west_site import surface
+from traffic import parking
 import numpy as np
 
 def height(x,y):
@@ -28,30 +30,10 @@ def stations(points):
         r=hypot(c-a,d-b)
         yield x,y,(b-d)/r,(c-a)/r
 
-def lane(points,width,kind,junctions,layer,mark=False):
-    foot=kind=='footway'
-    half=width*.5
-    def at(p,w,z):
-        x,y,dx,dy=p
-        u,v=x+dx*w,y+dy*w
-        return u,v,height(u,v)+z+layer
-    near=lambda p:any((p[0]-u)**2+(p[1]-v)**2<3.33**2 for u,v in junctions)
-    path=list(stations(points))
-    d=0
-    with material('Paving' if foot else 'Bitumen'):
-        for a,b in zip(path,path[1:]):
-            col='afa99c' if foot else '696d6c' if mark else '737776'
-            for l,r in [(-half,0),(0,half)]:
-                shape([at(a,l,0),at(b,l,0),at(b,r,0),at(a,r,0)],[(0,1,2),(0,2,3)],col)
-            d+=hypot(a[0]-b[0],a[1]-b[1])
-            if near(a) or near(b):continue
-            if mark and d%6<3:
-                beam(at(a,0,.012),at(b,0,.012),.074,'e0b559')
-            if foot:beam(at(a,-half,.01),at(a,half,.01),.018,'858376')
-            for s in (-1,1):
-                beam(at(a,half*s,.033),at(b,half*s,.033),.154 if not foot else .107,'bcbcb1')
-                if not foot:
-                    beam(at(a,(half-.178)*s,.006),at(b,(half-.178)*s,.006),.046,'525a58')
+def lane(points,width,kind,junctions,layer,mark=False,parking=False):
+    road=Road(list(stations(points)),width,height,layer,junctions)
+    road.lay(kind=='footway',mark,parking)
+    return road
 
 def stair(p):
     # OSM way 1382928325 descends to Xinghu Sanlu.
@@ -66,10 +48,13 @@ def stair(p):
                 t=i*length/n
                 hi=rise*(i+1)/n
                 box(t+length/n/2,0,hi-.214,length/n,2.974,.428,'bdbbb2')
-                box(t+.028,0,hi+.009,.056,2.95,.024,'ece8d9')
+                box(t+.036,0,hi+.002,.071,2.95,.013,'e1dccf')
+                with material('Marking'):
+                    for j in range(3):
+                        box(t+.112+j*.028,0,hi+.007,.012,2.901,.012,'75756e')
             for s in (-1,1):
                 beam((0,s*1.55,.103),(length,s*1.55,rise+.103),.234,'a7a69e')
-                rail(0,s*1.55,.205,length,s*1.55,rise+.205,.91,'657075',spacing=1.48,bars=4)
+                stair_rail(length,s*1.55,rise)
 
 def build():
     group('西区步道 · 国软至星湖')
@@ -86,11 +71,16 @@ def build():
         if i==1382928326:p=[[-894.73,-1039],*p[1:]]
         if i==1036845890:p=[[-739.8,-1154.93],*p[2:]]
         width=3.29 if k=='footway' else 6.66 if k=='residential' else 4.876
-        lane(p,width,k,junctions,.067+.005*(j%8),k=='residential')
+        road=lane(p,width,k,junctions,.067+.005*(j%8),k=='residential',i==1473497651)
+        if i==1473497651:
+            parking(road)
+            group('西区步道 · 国软至星湖')
     for i,k,n,p in data['roads']:
         if i==1382928325:stair(p)
     lane([(-740.15,-1101),(-670.28,-1101.26),(-639.49,-1101.34)],6.81,'residential',junctions,.058,True)
     lane([(-492.5,-1101.52),(-472.5,-1101.6)],6.81,'residential',junctions,.058,True)
+    group('西区步道 · 沿坡树池')
+    beds(height)
     group('西区步道 · 行人和路灯')
     for x,y in [(-891.8,-1115),(-891,-1148),(-883,-1091.9),(-859,-1091.97),(-827,-1091.63),
                 (-797,-1091.43),(-779.94,-1126),(-755,-1151.54),(-736,-1136),(-736,-1114),
@@ -99,7 +89,7 @@ def build():
     r=Random(4311)
     for x,y in [(-944,-1121.4),(-918,-1118.31),(-893.54,-1107),(-872,-1090.45),
                 (-870,-1090.58),(-845,-1090.26),(-816,-1087.93),(-814,-1088.06),
-                (-781.56,-1129),(-759,-1150.32),(-739,-1121),(-705,-1103.15),(-655,-1099.52)]:
-        student(x,y,height(x,y)+.078,r.choice([1.48,1.86,-1.37]))
+                (-781.56,-1129),(-759,-1150.32),(-735.7,-1121),(-705,-1103.15),(-655,-1099.52)]:
+        student(x,y,height(x,y)+(.193 if x==-735.7 else .078),r.choice([1.48,1.86,-1.37]))
     for x in [-723,-720,-709,-708,-707,-701,-698,-684,-682,-650,-649]:
         bicycle(x,-1103.6,height(x,-1103.6)+.06,r.uniform(-1.98,-.79))

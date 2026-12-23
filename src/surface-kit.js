@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // Loaded with the campus instead of the initial courtyard. Leaving the
 // texture objects in the uniforms permits a map to arrive after a mesh.
-const maps={road:{},limestone:{},aggregate:{},render:{},patina:{},sky:{}}
+const maps={road:{},limestone:{},aggregate:{},render:{},patina:{},sky:{},cover:{}}
 export const cloud=maps.sky
 export const weathering=maps.patina
 
@@ -13,6 +13,9 @@ export async function loadSurfaces(renderer,lite){
   t.wrapS=T.RepeatWrapping
   if(key==='sky'){
    t.colorSpace=T.SRGBColorSpace
+   t.flipY=false
+  }else if(key==='cover'){
+   t.wrapS=T.ClampToEdgeWrapping
    t.flipY=false
   }else{
    t.wrapT=T.RepeatWrapping
@@ -26,6 +29,9 @@ export async function loadSurfaces(renderer,lite){
 // Per material: tile in metres, grain amplitude, bump strength, patina.
 const definitions={
  Bitumen:['road',3.8,1.45,.68,.38],
+ FootSlab:['aggregate',2.47,1.22,.59,.43],
+ Marking:['road',3.29,1.49,.54,.43],
+ Drain:['aggregate',.72,.83,.51,.51],
  Granite:['limestone',2.12,1.03,.4,.27],
  Terrace:['limestone',2.35,1.25,.36,.39],
  Stone:['aggregate',3.7,.98,.58,.34],
@@ -45,9 +51,11 @@ const definitions={
  SnowCap:['render',1.72,.55,.48,.21]
 }
 export const detailed=key=>!!definitions[key]
+export const atGrade=key=>['Bitumen','Marking','Drain','FootSlab','Stone','Paving','Granite','Terrace','Track','Relief','Deck','Tread'].includes(key)
 export function detailUniforms(shader,key){
  const [name,...settings]=definitions[key]
  shader.uniforms.finish=maps[name]
+ if(atGrade(key))shader.uniforms.groundCover=maps.cover
  shader.uniforms.finishScale={value:new T.Vector4(...settings)}
 }
 

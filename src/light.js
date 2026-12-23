@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {season} from './xinghu.js'
-import {cloud,weathering,pit,pbrUniforms,detailed,detailUniforms,snowShader} from './surface-kit.js'
+import {cloud,weathering,pit,pbrUniforms,detailed,atGrade,detailUniforms,snowShader} from './surface-kit.js'
 
 // The model and its windows share the C4 sky. Its azimuth includes the
 // courtyard's rotation relative to the east, up, south world frame.
@@ -39,9 +39,9 @@ export function skyline(scene){
 // Keep the pattern fixed to the stone even as the camera moves.
 export function surface(mat,isTree=false){
  const lake=mat.name==='Lake'
- const glass=mat.name==='Glazing'
+ const glass=mat.name==='Glazing'||mat.name==='CarPaint'
  const key=mat.name
- const snow=isTree||['Paint','Stone','Tile','Cladding','Granite','Track','Foliage','Fabric','Timber','Metalwork','Relief','Terrace','Tread','Deck'].includes(key)
+ const snow=isTree||['Paint','Stone','Tile','Cladding','Granite','Track','Foliage','Fabric','Timber','Metalwork','Relief','Terrace','Tread','Deck','FootSlab','CarPaint'].includes(key)
  const coat=isTree||key==='Foliage'?'.91':key==='Track'?'.971':key==='Relief'?'.908':'.828'
  const wet=key==='Paving'||key==='Bitumen'
  const lamp={LampStrip:2.1,Lantern:5.3,SignLit:1.9,WindowLight:.87,Lettering_fff9ea:1.52}[key]
@@ -50,7 +50,7 @@ export function surface(mat,isTree=false){
   mat.opacity=.272
   mat.depthWrite=false
  }
- const detail=detailed(key)
+ const detail=detailed(key),grade=atGrade(key)
  const grain='.09'
  const code=detail?'':lake?
  `vec2 p=pos.xz;
@@ -64,7 +64,7 @@ export function surface(mat,isTree=false){
   diffuseColor.rgb*=1.+cover*(${grain}*(noise3(pos*17.)-.5)+.065*(noise3(pos*4.)-.5))+.035*(noise3(pos*.73)-.5);`
  // Reuse a compiled program for materials with identical shader additions.
  const tidal=key==='Revetment'||key==='Pontoon'
- const variant=[isTree,lake,glass,snow&&coat,wet,lamp,detail,key==='Track',tidal,key==='LampStrip'].join('/')
+ const variant=[isTree,lake,glass,snow&&coat,wet,lamp,detail,grade,key==='Track',tidal,key==='LampStrip'].join('/')
  mat.customProgramCacheKey=()=>variant
  mat.onBeforeCompile=shader=>{
   shader.uniforms.winter=season
@@ -80,6 +80,7 @@ export function surface(mat,isTree=false){
   shader.fragmentShader=`uniform float winter;
   uniform sampler2D patina;
   ${detail?pbrUniforms:''}
+  ${grade?'uniform sampler2D groundCover;':''}
   varying vec3 pos;
   float hashp(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
   float noise3(vec3 p){
@@ -99,7 +100,13 @@ export function surface(mat,isTree=false){
      float nap=texture2D(patina,blades).g-.5;
      diffuseColor.rgb*=mix(vec3(.91,.87,.87),vec3(.774,.866,.804)*(.99+.75*nap),grass);
     `:''}
-   ${snow?snowShader(coat):''}`)
+   ${snow?snowShader(coat):''}
+   ${grade?`
+    vec2 place=(pos.xz-vec2(-1048.,928.))/vec2(768.,320.);
+    vec2 edge=min(place,1.-place);
+    float local=smoothstep(0.,.018,min(edge.x,edge.y));
+    float contact=texture2D(groundCover,place).r;
+    diffuseColor.rgb*=mix(1.,contact,local*smoothstep(.32,.8,worldN.y)*(1.-smoothstep(20.,23.,pos.y)));`:''}`)
   if(wet)shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
    roughnessFactor=mix(roughnessFactor,.28,winter);

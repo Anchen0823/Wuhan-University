@@ -65,8 +65,8 @@ def planting():
                  (8,[-51]),(-12,[-51]),(-21,[-51])]:
         for v in ys:
             yield x+u*cos(a)-v*sin(a),y+v*cos(a)+u*sin(a),r.uniform(5.4,8.6),6
-    for a in [-952,-940,-928,-917,-906]:
-        yield a,-1115.6,r.uniform(6,9),6
+    for a,b in [(-952,-1113.4),(-940,-1112.2),(-928,-1115.6),(-917,-1115.6),(-906,-1115.6)]:
+        yield a,b,r.uniform(6,9),6
     for a in [-880,-866,-855,-840,-826,-814,-804]:
         yield a,-1086.35,r.uniform(6.4,9.7),6
     for a in [-731,-724,-713,-701,-689,-680,-662,-651,-644]:
@@ -79,7 +79,10 @@ def planting():
     for b in range(-1172,-1102,8):
         yield -734.85,b,r.uniform(7.4,11.8),6
     for b in [-1181,-1172,-1161,-1140,-1132,-1123,-1114,-1107]:
-        yield -746.2 if b>-1147 else -754.6,b,r.uniform(7,10.2),6
+        # The former northern three stems lay within the dorm footprint.
+        x=-746.2 if b>-1147 else -754.6
+        if b>-1126:x,b={-1123:(-751,-1132),-1114:(-751,-1142),-1107:(-746,-1157)}[b]
+        yield x,b,r.uniform(7,10.2),6
     for b in [-1145,-1135,-1125,-1116,-1108]:
         yield -786.75,b,r.uniform(6.7,9.2),6
     for a in range(-882,-794,9):
@@ -93,6 +96,15 @@ def planting():
         for b in [-1157,-1153,-1161]:yield a,b,r.uniform(6,9),6
     for a in [-942,-933,-922,-911,-904]:
         yield a,-1174.52,r.uniform(4.6,7.8),6
+    # Soft edge beyond the curve; keep the footway and the oval open.
+    for a in range(-979,-922,7):
+        yield a+r.uniform(-.61,.61),-1101.43+r.uniform(-.78,.78),r.uniform(8.6,12.5),6
+    for a in [-972,-963,-947,-932]:
+        yield a,-1108.65+r.uniform(-.76,.8),r.uniform(6.9,9.43),7
+    for a in [-991,-985,-977,-971,-963,-955,-948,-939,-930,-922,-913]:
+        yield a,-930.6+r.uniform(-1.2,1.2),r.uniform(9.67,14.7),6
+    for a,b in [(-988,-1097.5),(-982,-1096),(-973,-1098),(-920,-1094.75),(-914,-1093.55)]:
+        yield a,b,r.uniform(7,10.7),6
 
 # The route follows the mapped centre lines, rounding tight corners before
 # sampling. Store the actual triangulated ground under the camera in the web app.

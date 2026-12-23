@@ -143,6 +143,9 @@ const way=id=>roads.find(row=>row[0]===id)[3]
 const crossing=[...way(122625902).slice().reverse(),frames.xinghu.slice(0,2),...way(1495928519).slice().reverse()]
 const checks=[
  ['residence to track',route],
+ ['field curve',way(1495934706)],
+ ['third road west lane',[[-740.67,-1142.25],[-740.8,-1122.88],[-740.965,-1103.57]]],
+ ['third road east lane',[[-739.114,-1142.25],[-739.174,-1122.88],[-739.41,-1103.57]]],
  ...[
   ['east court',[[26.43,-16.79],[26.85,-21.61],[26.85,-26.61],[28.43,-26.61]]],
   ['north apron',[[25,-17.34],[25,-10.81],[26.55,-10.81]]],
@@ -194,6 +197,18 @@ assert.ok(!Number.isFinite(ground(-567.85,1158.15)),'pond must not be walkable')
  // A large, fast input must stop at the shore rather than crossing it.
  for(let i=0;i<30;i++)feet.move(eye,target,forward.clone().multiplyScalar(.226),.0625)
  assert.ok(eye.distanceTo(origin)<.86&&Number.isFinite(feet.sample(eye.x,eye.z)))
+}
+// Run toward the parked vehicles with a long step. The walker must
+// stop at the body panel rather than clipping into either side.
+for(const side of [-1,1])for(const slope of [0,.154,-.2]){
+ feet.reset()
+ const eye=new T.Vector3(-739.98,0,1131.71)
+ eye.y=ground(eye.x,eye.z)+eyeHeight
+ const target=eye.clone().add(new T.Vector3(9*side,-8,0))
+ const d=new T.Vector3(.314*side,0,.314*slope)
+ for(let j=0;j<18;j++)feet.move(eye,target,d,1/14)
+ const advance=(eye.x+739.98)*side
+ assert.ok(advance>.85&&advance<1.9,'parked vehicle clearance '+side+' '+advance)
 }
 for(const [x,y] of [[11.39,-11.03],[20,-14.4],[-4,-25.1],[29,-24.1],[28.5,-15],[26.29,-28.25]]){
  const p=world(new T.Vector3(x,y,0))

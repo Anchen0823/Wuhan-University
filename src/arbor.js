@@ -185,5 +185,6 @@ export function forest(scene,range,lite){
    range.add(mesh,close?292:365)
    scene.add(mesh)
   }
+  return atlas
  }
 }

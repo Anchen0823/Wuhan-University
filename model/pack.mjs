@@ -5,6 +5,7 @@ import {ALL_EXTENSIONS, EXTTextureWebP} from '@gltf-transform/extensions'
 import {copyToDocument, meshopt} from '@gltf-transform/functions'
 import {MeshoptEncoder} from 'meshoptimizer'
 import sharp from 'sharp'
+import {bakeGround} from './ground-light.mjs'
 import {mkdir, stat} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 
@@ -70,4 +71,5 @@ for(const [key,nodes] of packs){
  console.log(key,nodes.length,size)
  sum+=size
 }
+await bakeGround(scene,root)
 console.log('Packed',input.listNodes().length,'nodes in',packs.size,'files,',sum,'bytes')

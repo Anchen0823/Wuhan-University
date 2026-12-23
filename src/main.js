@@ -14,6 +14,7 @@ import {surface,skyline} from './light.js'
 import {loadSurfaces} from './surface-kit.js'
 import {visibility} from './draw-distance.js'
 import {forest} from './arbor.js'
+import {understorey} from './understorey.js'
 import {season,lakeside,pondReflection,accents} from './xinghu.js'
 import {courtyard} from './c4/frame.js'
 import {createDistrict} from './c4/runtime.js'
@@ -657,7 +658,7 @@ async function setup(){
  const treeMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:1})
  surface(treeMaterial,true)
  const applied=new Set()
- let index,plantings
+ let index,plantings,shrubAtlas
  stream=streamCampus((glb,trees)=>{
   plantings=trees
   const batch=[],prototypes=new Map()
@@ -675,9 +676,12 @@ async function setup(){
     if(m.name==='Pond')pond=o
     if(m.name==='SnowCap'){snowCaps.push(o);o.visible=!!season.value}
     if(m.map)m.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
-    o.castShadow=!['Relief','Lake','Track','Pond','Showcase','LampStrip','WindowLight'].includes(m.name)
+    o.castShadow=!['Relief','Lake','Track','Pond','Showcase','LampStrip','WindowLight','Drain','Marking'].includes(m.name)
     o.receiveShadow=true
     if(m.name==='Tile'){m.roughness=.53}
+    if(m.name==='Drain'){m.roughness=.68;m.metalness=.29}
+    if(m.name==='Marking'){m.roughness=.84}
+    if(m.name==='CarPaint'){m.roughness=.28;m.metalness=.184}
     if(m.name==='Lake'){m.roughness=.45}
     district.register(o)
     range.add(o)
@@ -685,7 +689,7 @@ async function setup(){
    })
    scene.add(glb.scene)
    if(pond)reflect=pondReflection(pond,scene,renderer,district.lite||low(),batch)
-  if(prototypes.size)plant(prototypes,trees)
+  if(prototypes.size)shrubAtlas=plant(prototypes,trees)||shrubAtlas
   if(index)index.append(batch)
   else pickable.push(...batch)
   renderer.shadowMap.needsUpdate=dirty=true
@@ -697,6 +701,7 @@ async function setup(){
    if(!booting)booting=Promise.all([stream.boot(place,report,ready),loadSurfaces(renderer,district.lite)]).then(()=>{
    index=spatialIndex(pickable,camera)
    index.trunks(plantings)
+   if(shrubAtlas)understorey(scene,range,district.lite,shrubAtlas,index.ground)
    if(controls)controls.index=index
    illuminate=accents(scene,district.lite||low())
    range.lights()
