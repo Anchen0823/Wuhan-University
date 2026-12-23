@@ -7,6 +7,7 @@ import {gzipSync,gunzipSync} from 'node:zlib'
 import sharp from 'sharp'
 import {MeshoptSimplifier as simplifier} from 'meshoptimizer'
 import {readCourt} from '../src/c4/geometry.js'
+import {plateNames} from '../src/c4/maps.js'
 const input=process.env.WHU_C4_OUT?pathToFileURL(resolve(process.env.WHU_C4_OUT)+sep):new URL('../output/c4-realism/',import.meta.url)
 const output=new URL('../public/c4/',import.meta.url)
 await mkdir(output,{recursive:true})
@@ -108,11 +109,21 @@ async function encode(file,key,w,quality,tier='extra'){
   .resize({width:w,withoutEnlargement:true}).webp({quality,effort:5}).toBuffer()
  await save(key+'.webp',buf,tier)
 }
-await encode('bakes/sky.jpg','sky',1280,84,'both')
-for(const [key,w,q,small] of [['north',3000,89,1536],['south',3000,86,1536],['ground',4096,88,2048],
- ['probe',1792,82,896],['film',1536,77,768]]){
- await encode('bakes/'+key+'.jpg',key,w,q,'full')
- await encode('bakes/'+key+'.jpg',key+'-lite',small,q-6,'lite')
+// The full Windows build keeps the original Cycles bakes. Only the
+// low-power profile resizes and re-encodes those maps.
+const sizes={ground:[2048,82],north:[1536,83],south:[1536,80],probe:[896,76],sky:[1280,84],film:[768,71]}
+for(const tier of ['full','lite']){
+ const header=Buffer.alloc(4+4*plateNames.length)
+ header.write('WHU1')
+ const parts=[]
+ for(const [i,key] of plateNames.entries()){
+  const source=await readFile(new URL('bakes/'+key+'.jpg',input))
+  const [width,quality]=sizes[key]
+  const data=tier==='full'?source:await sharp(source).resize({width,withoutEnlargement:true}).webp({quality,effort:5}).toBuffer()
+  header.writeUInt32LE(data.length,4+4*i)
+  parts.push(data)
+ }
+ await save((tier==='lite'?'maps-lite':'maps')+'.bin',Buffer.concat([header,...parts]),tier)
 }
 await encode('daylight.jpg','arrival',640,65,'both')
 await encode(new URL('../renders/c4-walk.jpg',import.meta.url),'original',1920,87)

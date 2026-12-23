@@ -2,9 +2,9 @@
 
 [实时庭院](https://anchen0823.github.io/Wuhan-University/#c4/walk) · [楼群全貌](https://anchen0823.github.io/Wuhan-University/#c4) · [院外坡道](https://anchen0823.github.io/Wuhan-University/#c4/detail) · [沿坡漫游](https://anchen0823.github.io/Wuhan-University/#west-road/route)
 
-20 舍、19 舍及其车棚与原校园共用米制坐标、高程、相机和路线。首页先展示庭院。沿坡路线直接把院子嵌入校园，走出大门时使用同一街景。低端设备使用较少的几何面和较小的贴图。桌面版额外渲染一遍低分辨率镜像，按地面坡度和湿润度合成。雪暮使用原模型的顶面积雪和灯光。
+20 舍、19 舍及其车棚与原校园共用米制坐标、高程、相机和路线。首页先展示庭院。沿坡路线直接把院子嵌入校园，走出大门时使用同一街景。低端设备使用较少的几何面和较小的贴图。精细档额外渲染一遍低分辨率镜像，按地面坡度和湿润度合成。雪暮使用原模型的顶面积雪和灯光。
 
-## 构建网页
+## 构建渲染层
 
 只需 Node.js 22.12 或以上版本。在仓库根目录执行下列命令。WebGL 2 和支持 gzip 流解压的现代浏览器可以显示写实庭院，解压或资源载入失败时仍可浏览校园底图。
 
@@ -15,9 +15,9 @@ npm run check:c4
 npm run preview
 ```
 
-| 资源 | 桌面 | 轻量 |
+| 资源 | 本地精细档 | 本地流畅档 |
 | --- | ---: | ---: |
-| 首次请求的庭院资源，含载入图 | 2,123,294 B | 1,015,320 B |
+| 客户端读取的庭院资源，含载入图 | 5,700,903 B | 1,015,348 B |
 | 全部庭院几何三角面，含植被实例 | 1,732,327 | 582,854 |
 | 地面反射 | 斜面镜像与局部探针 | 局部探针 |
 
@@ -40,12 +40,12 @@ npm run build
 npm run check:c4
 ```
 
-自定义工作目录时同步替换命令中的工程路径。材质缓存固定在 `output/c4-realism/assets/`，不会随临时目录变化。重新打包会更新 `public/c4/` 下的网页资源。`npm run build` 重建用于发布的 `docs/`。
+自定义工作目录时同步替换命令中的工程路径。材质缓存固定在 `output/c4-realism/assets/`，不会随临时目录变化。重新打包会更新 `public/c4/` 下的网页资源。`npm run build` 将渲染层输出到 `output/desktop/site/`。运行 `npm run client` 生成完整的 [Windows 客户端](../../desktop/README.md)。
 
 ## 接入方式
 
 - [architecture.py](architecture.py) 和 [landscape.py](landscape.py) 复用全校模型的构件和局部地形。[assemble.py](assemble.py) 读取 [views.json](../views.json) 的主相机。[look.py](look.py) 设置灯光、材质与植物。生成的工程内嵌 12 张贴图和 10 个相机。
-- [bake.py](bake.py) 由模型生成墙面、地面、湿润度、天空和反射探针。[export.py](export.py) 计算顶点光照可见性，打包局部网格、实例变换和地面高度。文件为 gzip 封装的二进制数据，浏览器自行解压。[pack-c4.mjs](../pack-c4.mjs) 生成两档几何和 WebP 图像。
+- [bake.py](bake.py) 由模型生成墙面、地面、湿润度、天空和反射探针。[export.py](export.py) 计算顶点光照可见性，打包局部网格、实例变换和地面高度。文件为 gzip 封装的二进制数据，浏览器自行解压。[pack-c4.mjs](../pack-c4.mjs) 生成两档几何，并将每档 6 张贴图打成一个文件。精细档保留原始 Cycles JPEG，流畅档使用缩小的 WebP。首屏并行取回该档几何和贴图，预览图库单独按需获取。
 - [frame.js](../../src/c4/frame.js) 根据 [frames.json](../../src/frames.json) 做坐标变换。[runtime.js](../../src/c4/runtime.js) 管理载入和远近切换。[district.js](../../src/c4/district.js) 只把核心网格移回主场景，同时隐藏对应原楼。视点距院中心约 147 米以内进入近景，超过约 167 米再退出，避免边界反复切换。
 - [walk.js](../../src/c4/walk.js) 使用烘焙网格的高程和障碍边界，东门接上 [route.js](../../src/route.js)。[check.mjs](check.mjs) 校验两档几何、视点和高程、资源摘要及发布副本。
 

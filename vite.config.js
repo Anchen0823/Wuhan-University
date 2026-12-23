@@ -29,7 +29,7 @@ export default defineConfig({
       // A fragment never reaches Pages. Choose preloads in the browser so
       // a cold courtyard visit does not transfer the whole campus base.
       const base=['campus','groves'].map(key=>assets[key].url)
-      const critical=(lite=false)=>[lite?'lite':'full',lite?'ground-lite':'ground',lite?'north-lite':'north'].map(k=>court[k].url)
+      const critical=(lite=false)=>[lite?'lite':'full',lite?'maps-lite':'maps'].map(k=>court[k].url)
       return [{tag:'script',injectTo:'head',children:`
         (()=>{
         let files=${JSON.stringify(base)}
@@ -56,5 +56,5 @@ export default defineConfig({
     watch: { ignored: ['**/output/**', '**/docs/**', '**/userImage/**','**/scratch/**'] },
     fs: { deny: ['.env','.env.*','*.{crt,pem}','**/.git/**','**/userImage/**','**/scratch/**','**/output/**'] }
   },
-  build: { outDir: 'docs', emptyOutDir: true, rollupOptions: { output: { manualChunks: { three: ['three'], shading: ['n8ao'] } } } }
+  build: { outDir: 'output/desktop/site', emptyOutDir: true, rollupOptions: { output: { manualChunks: { three: ['three'], shading: ['n8ao'] } } } }
 })

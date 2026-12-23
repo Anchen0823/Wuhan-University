@@ -1,3 +1,4 @@
+import {bindDesktop} from './desktop.js'
 import * as T from 'three'
 import {CampusControls} from './controls.js'
 import {spatialIndex} from './terrain.js'
@@ -176,7 +177,7 @@ function show(index){
 function resize(){
  camera.aspect=innerWidth/innerHeight
  const light=district?.lite||low()
- renderer.setPixelRatio(Math.min(devicePixelRatio,light?1.5:1.8,Math.sqrt((light?1540000:3040000)/(innerWidth*innerHeight))))
+ renderer.setPixelRatio(Math.min(devicePixelRatio,light?1.5:1.8,Math.sqrt((light?1540000:window.__WHU_LOCAL__?5220000:3040000)/(innerWidth*innerHeight))))
  renderer.setSize(innerWidth,innerHeight)
  effect?.resize()
  camera.updateProjectionMatrix()
@@ -296,9 +297,31 @@ function restore(instant=false){
  if(typeof state.modified==='boolean')modified=state.modified
  if(!Number.isInteger(state.whu))history.replaceState({whu:serial},'')
 }
-async function share(){
+function currentView(){
  const url=new URL(location.href)
  url.hash=route(current,mode)+'@'+(mode==='route'?trail.distance.toFixed(2):coords(tween?.goal||pose()))
+ return url.href
+}
+function goToCode(value){
+ const match=/^(?:\?season=(spring|winter))?#([\w-]+)(?:\/(walk|detail|route))?(?:@([0-9.,-]+))?$/.exec(value)
+ if(!match)return false
+ const [,weather,id,view,data]=match,idx=indexOf(id)
+ if(idx<0||view==='route'&&id!=='west-road'||view&&view!=='route'&&!places[idx][view])return false
+ const arr=data?.split(',').map(Number)
+ const follow=view==='route'
+ if(arr&&(follow?arr.length!==1||!Number.isFinite(arr[0])||arr[0]<0||arr[0]>routeLength:!validPose(arr)))return false
+ const url=new URL(location.href)
+ if(weather)url.searchParams.set('season',weather)
+ else url.searchParams.delete('season')
+ // A saved view can be the same location in different light.
+ history.replaceState({whu:serial,pose:tween?.goal||pose(),anchor,modified,distance:trail.distance},'')
+ url.hash=value.slice(value.indexOf('#'))
+ history.pushState({whu:++serial},'',url)
+ restore()
+ return true
+}
+async function share(){
+ const url=new URL(currentView())
  try{
   await navigator.clipboard.writeText(url.href)
   notice('已复制当前视角链接')
@@ -648,7 +671,10 @@ async function setup(){
  const exitGate=()=>{if(!waiting)fly(indexOf('west-road'),true,'route',null,'push',17.4)}
  const pullBack=()=>{if(!waiting)fly(indexOf('c4'),false,'')}
  controls=new CampusControls(camera,$('stage'),index||fallback(),{change:()=>{dirty=true},interrupt,focus:focusPoint,select,exitGate,pullBack},reduce)
- bind();addPins();restore(true);refreshShadow()
+ bind()
+ bindDesktop({quality:document.body.dataset.quality,currentView,go:goToCode,notify:notice,
+  pause:()=>{trail.pause();controls.stop();orbit(false)}})
+ addPins();restore(true);refreshShadow()
  draw()
  ready=true;progress(100)
  document.body.dataset.ready='true'

@@ -5,3 +5,6 @@ output/
 .playwright-cli/
 *.blend1
 __pycache__/
+desktop/bin/
+desktop/obj/
+客户端/

@@ -5,6 +5,7 @@ import {readFile,readdir} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
 import {readCourt} from '../../src/c4/geometry.js'
+import {readMaps} from '../../src/c4/maps.js'
 
 const root=new URL('../../',import.meta.url)
 const bytes=name=>readFile(new URL(name,root))
@@ -18,25 +19,24 @@ const u=(rx-x)*Math.cos(a)+(ry-y)*Math.sin(a)
 const v=(ry-y)*Math.cos(a)-(rx-x)*Math.sin(a)
 assert.ok(u>9&&u<15&&v> -21&&v< -16,'route must start inside the gate')
 const files=await readdir(new URL('public/c4/',root))
-const manifest=['arrival','original','daylight','windows','courtyard','shelter','sky']
-for(const map of ['film','north','south','ground','probe'])manifest.push(map,map+'-lite')
-const expected=manifest.map(k=>k+'.webp').concat('full.bin','lite.bin').sort()
+const manifest=['arrival','original','daylight','windows','courtyard','shelter']
+const expected=manifest.map(k=>k+'.webp').concat('full.bin','lite.bin','maps.bin','maps-lite.bin').sort()
 assert.deepEqual(files.sort(),expected)
-assert.deepEqual((await readdir(new URL('docs/c4/',root))).sort(),expected)
-const chunks=(await readdir(new URL('docs/assets/',root))).filter(f=>f.endsWith('.js'))
-const build=(await Promise.all(['docs/index.html',...chunks.map(k=>'docs/assets/'+k)].map(bytes))).join('\n')
+assert.deepEqual((await readdir(new URL('output/desktop/site/c4/',root))).sort(),expected)
+const chunks=(await readdir(new URL('output/desktop/site/assets/',root))).filter(f=>f.endsWith('.js'))
+const build=(await Promise.all(['output/desktop/site/index.html',...chunks.map(k=>'output/desktop/site/assets/'+k)].map(bytes))).join('\n')
 const sizes={}
 for(const file of files){
  const data=await bytes('public/c4/'+file)
  sizes[file]=data.length
- assert.ok(data.equals(await bytes('docs/c4/'+file)),file+' mismatched in docs')
+ assert.ok(data.equals(await bytes('output/desktop/site/c4/'+file)),file+' mismatched in desktop bundle')
  const digest=createHash('sha256').update(data).digest('hex').slice(0,12)
  assert.ok(build.includes('c4/'+file+'?v='+digest),file+' stale reference')
  if(file.endsWith('.webp'))assert.equal(data.toString('ascii',8,12),'WEBP',file)
 }
 let reference
 for(const tier of ['full','lite']){
- const data=gunzipSync(await bytes('docs/c4/'+tier+'.bin'))
+ const data=gunzipSync(await bytes('output/desktop/site/c4/'+tier+'.bin'))
  const {meta,decode}=readCourt(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength))
  assert.equal(meta.grade.length,21)
  assert.ok(meta.grade.every(r=>r.length===61&&r.every(Number.isFinite)))
@@ -54,7 +54,14 @@ for(const tier of ['full','lite']){
   assert.ok(p.i.every(m=>m.length===12&&m.every(Number.isFinite)))
   triangles+=indices.length/3*Math.max(1,p.i.length)
  }
- const names=[tier+'.bin','arrival.webp','sky.webp',...['north','south','ground','probe','film'].map(k=>k+(tier==='lite'?'-lite':'')+'.webp')]
+ const maps=tier==='lite'?'maps-lite.bin':'maps.bin'
+ const bundle=await bytes('output/desktop/site/c4/'+maps)
+ const plates=readMaps(bundle.buffer.slice(bundle.byteOffset,bundle.byteOffset+bundle.byteLength))
+ for(const map of Object.values(plates)){
+  if(tier==='full')assert.deepEqual([...map.subarray(0,3)],[255,216,255])
+  else assert.equal(Buffer.from(map).toString('ascii',8,12),'WEBP')
+ }
+ const names=[tier+'.bin','arrival.webp',maps]
  const weight=names.reduce((s,f)=>s+sizes[f],0)
  if(reference){
   assert.deepEqual(meta.camera,reference.camera)
@@ -63,4 +70,4 @@ for(const tier of ['full','lite']){
  }else reference={weight,triangles,camera:meta.camera,grade:meta.grade}
  console.log(tier,weight,'bytes for court assets,',triangles,'triangles including instances')
 }
-console.log('Checked both meshes, Blender pose, gate, grade, web assets, hashes and published copies.')
+console.log('Checked both meshes, Blender pose, gate, grade, web assets, hashes and desktop copies.')

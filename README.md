@@ -1,6 +1,10 @@
 # 武汉大学 · 珞珈山三维校园
 
-[在线游览 Wuhan University](https://anchen0823.github.io/Wuhan-University/)　·　[全校鸟瞰](https://anchen0823.github.io/Wuhan-University/#all)　·　[下载 Blender 模型](https://github.com/Anchen0823/Wuhan-University/raw/refs/heads/main/Wuhan-University.blend)
+**Windows 本地版**　[构建与使用](desktop/README.md) · [写实庭院的 Blender 源码](model/c4/README.md)
+
+在 Windows x64 上运行 `npm ci` 和 `npm run client`，然后双击 `客户端/武汉大学.exe`。校园底图、分区模型与贴图全部内嵌，可离线漫游。精细档用原始烘焙贴图。流畅档减少几何与反射开销。可收藏机位、复制视角码和保存无界面截图。代码与模型资源在仓库中维护，已编译的程序留在本机。
+
+[旧版网页预览](https://anchen0823.github.io/Wuhan-University/)　·　[全校鸟瞰](https://anchen0823.github.io/Wuhan-University/#all)　·　[下载 Blender 模型](https://github.com/Anchen0823/Wuhan-University/raw/refs/heads/main/Wuhan-University.blend)
 
 ![从樱花大道上方看老斋舍、石阶和老图书馆，Blender Cycles 渲染](public/preview.png)
 
@@ -93,11 +97,11 @@
 
 在「场景属性 → 自定义属性」中将 `雪暮` 设为 `1`，即可用 Cycles 查看积雪、店铺和桥灯。设为 `0` 恢复春日。相机按地点和机位命名，详见[渲染目录](renders/README.md)。
 
-**写实庭院的 Blender 工程独立生成。** [建模脚本、重建命令和材质出处](model/c4/README.md) 与全校工程共用定位、朝向和地形。仓库内的网页资源已经生成，直接构建网站无需运行 Blender。
+**写实庭院的 Blender 工程独立生成。** [建模脚本、重建命令和材质出处](model/c4/README.md) 与全校工程共用定位、朝向和地形。仓库内的运行资源已经生成，构建客户端无需运行 Blender。
 
-网页需要 WebGL 2。默认首屏只加载庭院，按设备采用约 2.12 MB 的[桌面资源](https://anchen0823.github.io/Wuhan-University/?quality=full)或约 1.02 MB 的[轻量资源](https://anchen0823.github.io/Wuhan-University/?quality=lite)，均包含载入图，不计网页程序和按需打开的对照图。进入地图后加载校园底图和目标区，12 个 GLB 按内容独立缓存。静止时停止重绘。
+客户端用 WebView2 运行 Three.js 与 WebGL 2。默认先读庭院的几何、贴图与载入图，精细档约 5.70 MB，流畅档约 1.02 MB。12 个 GLB 随客户端分区存放，离开院子后才解析目标区域。静止时停止重绘。第三方组件与许可随程序提供。
 
-使用 Node.js 22.12 以上版本，在根目录运行 `npm ci` 和 `npm run dev`。执行 `npm run build` 生成静态站点，GitHub Pages 读取 main 分支的 `docs/` 目录。
+在 Node.js 22.12 或以上版本使用 `npm run dev` 调试渲染层。`npm run build` 输出到 `output/desktop/site/`。`npm run client` 在此基础上构建 Windows 程序。旧版网页留在 `docs/`，客户端构建不会改写该目录。
 
 ### 从脚本重建全校基础模型
 

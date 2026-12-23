@@ -1,5 +1,6 @@
 import {baseDorm,courtyard,distanceToCourt} from './frame.js'
 import {useLite} from './quality.js'
+import {loadCourt} from './district.js'
 
 // Keep the original meshes for snow, distant views and load failures. Reuse
 // the same camera and renderer in all three cases, including the route player.
@@ -16,7 +17,7 @@ export function createDistrict(scene,renderer,redraw,notice){
  async function ensure(progress=()=>{},retry=false){
   if(district||failed&&!retry)return district
   if(!loading){
-   loading=import('./district.js').then(({loadCourt})=>loadCourt(scene,renderer,lite,progress))
+   loading=loadCourt(scene,renderer,lite,progress)
     .then(result=>{
      district=result
      failed=false

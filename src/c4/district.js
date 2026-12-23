@@ -3,6 +3,7 @@ import {download} from '../request.js'
 import {placement,inverse} from './frame.js'
 import {walker} from './walk.js'
 import {readCourt} from './geometry.js'
+import {plateNames,readMaps} from './maps.js'
 import vertexShader from './court.vert?raw'
 import fragmentShader from './court.frag?raw'
 
@@ -16,7 +17,7 @@ async function geometry(bytes){
  return readCourt(await new Response(stream).arrayBuffer())
 }
 async function texture(bytes,name,anisotropy){
- const blob=new Blob([bytes],{type:'image/webp'})
+ const blob=new Blob([bytes],{type:bytes[0]===0xff?'image/jpeg':'image/webp'})
  const image=new Image()
  image.src=URL.createObjectURL(blob)
  try{await image.decode()}finally{URL.revokeObjectURL(image.src)}
@@ -29,18 +30,19 @@ async function texture(bytes,name,anisotropy){
  return map
 }
 async function resources(lite,anisotropy,progress){
- const names=['ground','north','south','probe','sky','film']
- const keys=[lite?'lite':'full',...names.map(k=>lite&&k!=='sky'?k+'-lite':k)]
- const total=keys.reduce((n,k)=>n+assets[k].bytes,0)
- const counts=keys.map(()=>0)
- const [mesh,...maps]=await Promise.all(keys.map(async(key,i)=>{
+ const keys=lite?['lite','maps-lite']:['full','maps']
+ const total=assets[keys[0]].bytes+assets[keys[1]].bytes
+ const counts=[0,0]
+ const [mesh,entries]=await Promise.all(keys.map(async(key,i)=>{
   const data=await download(assets[key],n=>{
    counts[i]=Math.max(counts[i],n)
-   progress(4+84*counts.reduce((a,b)=>a+b,0)/total)
+   progress(4+84*(counts[0]+counts[1])/total)
   })
-  return i===0?geometry(data):texture(data,names[i-1],anisotropy)
+  if(!i)return geometry(data)
+  const maps=readMaps(data)
+  return Promise.all(plateNames.map(async name=>[name,{value:await texture(maps[name],name,anisotropy)}]))
  }))
- return {...mesh,textures:Object.fromEntries(names.map((key,i)=>[key,{value:maps[i]}]))}
+ return {...mesh,textures:Object.fromEntries(entries)}
 }
 
 // Only the two dorms and their courtyard fixtures belong to both views.
