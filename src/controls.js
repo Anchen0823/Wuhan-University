@@ -5,8 +5,8 @@ const moveKeys=new Set(['w','a','s','d','q','e','+','=','-','_'])
 const midpoint=([a,b])=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2})
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 
-// The orbit pivot and the eye are independent of the selected tour stop.
-// A drag translates them together. A turn changes only the eye.
+// Map drags translate the pivot and eye together. On foot the pivot is
+// a direction only. Use relative motion so the cursor can turn indefinitely.
 export class CampusControls{
  constructor(camera,stage,index,callbacks,reduce){
   this.camera=camera
@@ -18,21 +18,54 @@ export class CampusControls{
   this.autoRotate=false
   this.keys=new Set()
   this.stick=new T.Vector2()
+  this.velocity=new T.Vector3()
+  this.sprint=false
+  this.cursorFree=false
   this.pointers=new Map()
   this.maxDistance=7850
   this.minDistance=4
   this.bind()
  }
  get eye(){return this.camera.position}
+ get locked(){return document.pointerLockElement===this.canvas}
+ setWalk(walker){
+  if(this.walk===walker)return
+  this.walk?.reset()
+  this.walk=walker
+  this.velocity.set(0,0,0)
+  this.pointers.clear()
+  this.stick.set(0,0)
+  this.moved=false
+  this.mouseReady=false
+  if(!walker)this.releaseMouse()
+  else this.cursorFree=false
+ }
+ releaseMouse(){
+  if(this.locked)document.exitPointerLock()
+  this.mouseReady=false
+ }
+ captureMouse(){
+  this.cursorFree=false
+  if(this.locked||!this.canvas.requestPointerLock)return
+  // Embedded runtimes can decline capture. Hover look remains usable.
+  try{this.canvas.requestPointerLock()?.catch(()=>{this.mouseReady=false})}catch{}
+ }
  get radius(){return this.eye.distanceTo(this.target)}
  getAzimuthalAngle(){return Math.atan2(this.eye.x-this.target.x,this.eye.z-this.target.z)}
- height(p){return this.index.ground(p.x,p.z)}
+ height(p){
+  const h=this.index.floorAt(p.x,p.z)
+  return Number.isFinite(h)?h:this.index.ground(p.x,p.z)
+ }
  sync(){
   this.camera.lookAt(this.target)
   this.camera.updateMatrixWorld()
   this.callbacks.change()
  }
- stop(){
+ stop(release=true){
+  if(release)this.releaseMouse()
+  this.velocity.set(0,0,0)
+  this.sprint=false
+  this.walk?.reset()
   this.zoom=null
   this.keys.clear()
   this.stick.set(0,0)
@@ -61,10 +94,12 @@ export class CampusControls{
    this.eye.y=Math.max(this.eye.y,this.height(this.eye)+.86)
   }
  }
- translate(delta){
+ translate(delta,dt=.016){
   if(this.walk){
-   this.walk.move(this.eye,this.target,delta,this.callbacks.exitGate)
-   this.sync()
+   if(this.walk.move(this.eye,this.target,delta,dt)){
+    this.callbacks.walked?.()
+    this.sync()
+   }
    return
   }
   const old=this.height(this.target)
@@ -81,7 +116,7 @@ export class CampusControls{
    // Use a short focus distance, so even a look at the ground shares a valid pose.
    look.radius=Math.min(16,look.radius)
    look.theta+=horizontal
-   look.phi=clamp(look.phi+vertical,.18,2.8)
+   look.phi=clamp(look.phi+vertical,.095,Math.PI-.095)
    this.target.setFromSpherical(look).add(this.eye)
    this.sync()
    return
@@ -173,12 +208,17 @@ export class CampusControls{
  }
  key(e){
   const k=e.key.toLowerCase()
+  if(k==='shift'){this.sprint=true;return false}
   if(!moveKeys.has(k))return false
   e.preventDefault()
   if(!e.repeat){
    this.interrupt()
+   if(this.walk&&'wasd'.includes(k)){
+    this.sprint=e.shiftKey
+    this.callbacks.land?.()
+   }
    this.keys.add(k)
-   this.step(.018)
+   if(!this.walk)this.step(.018)
   }
   return true
  }
@@ -191,16 +231,20 @@ export class CampusControls{
    if(Math.abs(this.zoom.delta)<1e-6)this.zoom=null
   }
   if(this.autoRotate)this.turn(-turn*.0105*dt)
-  if(this.walk&&this.stick.lengthSq()>0){
-   this.translate(this.offset(this.stick.x,this.stick.y).multiplyScalar(dt*3.7))
-  }
-  if(this.keys.size){
+  if(this.keys.size||this.walk&&(this.stick.lengthSq()||this.velocity.lengthSq()||this.walk.settling)){
    const down=k=>Number(this.keys.has(k))
    const dx=down('d')-down('a'),dy=down('s')-down('w')
    const rotation=down('q')-down('e')
    const zoom=down('-')+down('_')-down('+')-down('=')
-   if(dx||dy){
-    const stride=(this.walk?2.74:clamp(this.radius*.5,3,975))*dt
+   if(this.walk){
+    const wish=this.offset(dx+this.stick.x,dy+this.stick.y).clampLength(0,1)
+    const speed=(this.sprint?3.62:1.54)*(dy>0 ? .78 : 1)
+    const alpha=this.reduce?1:1-Math.exp(-(wish.lengthSq()?13:21)*dt)
+    this.velocity.lerp(wish.multiplyScalar(speed),alpha)
+    if(this.velocity.lengthSq()<.00005)this.velocity.set(0,0,0)
+    if(this.velocity.lengthSq()||this.walk.settling)this.translate(this.velocity.clone().multiplyScalar(dt),dt)
+   }else if(dx||dy){
+    const stride=clamp(this.radius*.5,3,975)*dt
     this.translate(this.offset(dx,dy).setLength(stride))
    }
    if(rotation)this.turn(rotation*dt*1.13)
@@ -222,6 +266,7 @@ export class CampusControls{
  }
  bind(){
   const root=this.stage,canvas=root.querySelector('canvas')
+  this.canvas=canvas
   const point=e=>({x:e.clientX,y:e.clientY})
   const cursor=e=>canvas.classList.toggle('pan',!(e?.shiftKey||e?.ctrlKey||e?.metaKey))
   cursor()
@@ -230,15 +275,46 @@ export class CampusControls{
    cursor(e)
    const k=e.key.toLowerCase()
    this.keys.delete(k)
+   if(k==='shift')this.sprint=false
    // Shift may be released before the plus or minus key.
    if(k==='+'||k==='='){this.keys.delete('+');this.keys.delete('=')}
    if(k==='-'||k==='_'){this.keys.delete('-');this.keys.delete('_')}
   })
   window.addEventListener('blur',()=>{this.stop();cursor()})
   document.addEventListener('visibilitychange',()=>{if(document.hidden)this.stop()})
+  document.addEventListener('pointerlockchange',()=>{
+   document.body.classList.toggle('looking',this.locked)
+   this.mouseReady=false
+   if(!this.locked){
+    this.cursorFree=true
+    this.stop(false)
+   }
+  })
+  canvas.addEventListener('pointerleave',()=>{this.mouseReady=false})
+  canvas.addEventListener('mousemove',e=>{
+   if(!this.walk||this.cursorFree||this.autoRotate||document.hidden||document.querySelector('dialog[open]'))return
+   if(!this.locked&&(!this.mouseReady||e.buttons)){
+    this.mouseReady=true
+    return
+   }
+   const dx=e.movementX,dy=e.movementY
+   if(!(dx||dy)||!Number.isFinite(dx+dy)||Math.abs(dx)+Math.abs(dy)>1600)return
+   const sens=.00235*clamp(this.camera.fov/52,.5,1.35)
+   if(!this.callbacks.look?.(-dx*sens,dy*sens)){
+    this.callbacks.interrupt()
+    this.turn(-dx*sens,dy*sens)
+   }
+  })
   root.addEventListener('pointerdown',e=>{
    // Do not capture the secondary mouse button. Edge may use it for gestures.
    if(e.button!==0&&e.button!==1)return
+   if(this.walk&&e.pointerType==='mouse'){
+    if(e.button===0&&e.target===canvas){
+     e.preventDefault()
+     this.captureMouse()
+    }
+    return
+   }
    if(e.button===1)e.preventDefault()
    if(e.pointerType==='mouse')cursor(e)
    const first=this.pointers.size===0
@@ -255,6 +331,7 @@ export class CampusControls{
    e.target.setPointerCapture(e.pointerId)
   })
   root.addEventListener('pointermove',e=>{
+   if(this.walk&&e.pointerType==='mouse')return
    const prev=this.pointers.get(e.pointerId)
    if(!prev)return
    const next=point(e)
@@ -272,7 +349,7 @@ export class CampusControls{
     else if(this.gesture==='drag')this.drag(prev,next)
     else{
      const rate=turn/Math.max(520,innerHeight)*.76
-     this.turn((prev.x-next.x)*rate,(prev.y-next.y)*rate)
+     this.turn((prev.x-next.x)*rate,(this.walk?next.y-prev.y:prev.y-next.y)*rate)
     }
    }
   })

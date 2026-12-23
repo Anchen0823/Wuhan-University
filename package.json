@@ -7,6 +7,7 @@
     "pack": "node model/pack.mjs",
     "pack:c4": "node model/pack-c4.mjs",
     "check:c4": "node model/c4/check.mjs",
+    "check:walk": "node model/walk-check.mjs",
     "build": "vite build",
     "client": "node desktop/build.mjs",
     "client:offline": "node desktop/build.mjs --offline",

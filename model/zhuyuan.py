@@ -2,11 +2,12 @@
 from math import sqrt
 from modern import *
 import layout as L
+from track_detail import high_bars, net, membrane, end_terraces, side_terraces
 
 white='f6efdc'
 blue='629ba7'
 turquoise='39877e'
-track_red='b65e4b'
+track_red='be5043'
 
 
 def pitch():
@@ -30,10 +31,10 @@ def pitch():
         for y in (-37,32):
             for k in range(8):
                 tile(-37.1-1.22*k,y,.18,.42,.15,'f3c656')
-        poly(loop(36.425),.153,'528b79')
+        poly(loop(36.425),.153,track_red)
         w,d=34,52.5
-        for k in range(16):
-            tile(0,(k-7.5)*6.68,.177,68.95,6.68+1e-4,('699951','629250')[k%2])
+        for k in range(20):
+            tile(0,(k-9.5)*5.34,.177,68.95,5.3401,('7b9f43','558339')[k%2])
         line([(-w,-d),(w,-d),(w,d),(-w,d)],.203,.16,white,True)
         line([(-w,0),(w,0)],.204,.16,white)
         line(ring(0,0,9.15,60),.203,.155,white,True)
@@ -54,32 +55,23 @@ def pitch():
                 box(u,1,.22,.079,2,.079,white)
             box(0,0,2.63,7.42,.145,.145,white)
             box(0,1.12,2.48,7.35,.05,.05,white)
-            for u in positions(7.32,27):beam((u,1.12,2.48),(u,1.98,.21),.016,'deddd0')
-            for i in range(10):box(0,1.99-i*.086,.21+i*.227,7.33,.018,.018,'deddd0')
+            net()
     for s in (-1,1):
         with frame(-.6 if s>0 else 0,64.85*s):
             basketball()
     for x in (-40.7,40.2):
         with frame(x,-81.2):volleyball()
-    # Climbing frame in the foreground of the south-to-north view.
-    with material('Metalwork'):
-        for x in (-2,2,6.1):
-            for y in (-89,-87.95):cyl(x,y,1.46,.065,2.76,'253c56',8)
-        for i in range(11):
-            for x in (-2,2,6.1):
-                box(x,-88.48,.36+i*.24,.052,1.04,.052,'d7ad58')
-        for y in (-89,-87.95):box(2.05,y,2.81,8.1,.086,.086,'344963')
-        for x in positions(8.1,26):box(2.05+x,-88.48,2.8,.056,1.04,.056,'c3a451')
+    high_bars()
 
 
 def basketball():
     with material('Track'):
-        tile(0,0,.179,29.6,16.26,'538e85')
+        tile(0,0,.179,29.6,16.26,'237f72')
         line([(-14,-7.5),(14,-7.5),(14,7.5),(-14,7.5)],.204,.106,white,True)
         line([(0,-7.5),(0,7.5)],.2,.093,white)
         line(ring(0,0,1.8),.201,.095,white,True)
         for s in (-1,1):
-            tile(s*11.1,0,.186,5.78,4.9,'bb7759')
+            tile(s*11.1,0,.186,5.78,4.9,'2d8577')
             line([(s*14,-2.45),(s*8.2,-2.45),(s*8.2,2.45),(s*14,2.45)],.209,.097,white)
             line(ring(8.2*s,0,1.8),.208,.092,white,True)
             line([(14*s,-6.6)]+[(s*(12.42-6.75*cos(j*.068)),6.75*sin(j*.068)) for j in range(-20,21)]+[(14*s,6.6)],.203,.1,white)
@@ -118,83 +110,31 @@ def volleyball():
             def pt(k):return (0,k*5/6,1.58+j/6+.09*(k/6)**2)
             beam(pt(i),pt(i+1),.039 if j==6 else .014,white if j==6 else metal)
 
-def membrane():
-    """Four masts. A catenary edge, double curvature and two depths of steel truss."""
-    n=16
-    span=9.96
-    steel='d6dbd8'
-    def skin(u,v):
-        # Distance from the high point, with curved arcs between the perimeter stays.
-        radius=sqrt(u*u+v*v-.62*u*u*v*v)
-        z=7.24+3.18*(max(0,1-radius)**2.45)+.61*(1-u*u)+.48*(1-v*v)
-        return (u*span/2,v*(6.75-.75*(1-u*u)),z)
-    for mid in positions(span*4,4):
-        with frame(mid,0):
-            with material('Fabric'):
-                vs=[skin(i*2/n-1,j*2/n-1) for j in range(n+1) for i in range(n+1)]
-                fs=[]
-                for i in range(n):
-                    for j in range(n):
-                        a=j*(n+1)+i
-                        fs.extend([(a,a+1,a+n+2),(a,a+n+2,a+n+1)])
-                shape(vs,fs,'faf8f1')
-                shape([(x,y,z-.038) for x,y,z in vs],[p[::-1] for p in fs],'e1e4df')
-            with material('Metalwork'):
-                cyl(0,0,9.89,.098,4.74,steel,10)
-                cyl(0,0,11.45,.255,.16,'b0babc',10)
-                for j in (-1,1):
-                    for k in (-1,1):
-                        beam((j*4.96,k*4.92,7.33),(0,0,10.76),.067,steel)
-                    prev=None
-                    for i in range(n+1):
-                        a=skin(i*2/n-1,j)
-                        b=(a[0],a[1]+.22*j,a[2]-.52)
-                        if prev is not None:
-                            beam(prev[0],a,.115,steel)
-                            beam(prev[1],b,.079,steel)
-                            beam(prev[i%2],[a,b][(i+1)%2],.046,steel)
-                        prev=(a,b)
-                for y in (-3.52,3.56):
-                    beam((-span/2,y,7.36),(span/2,y,7.36),.163,steel)
-                    beam((0,y,7.36),(0,0,9.16),.15,steel)
-                beam((0,-3.52,7.36),(0,3.56,7.36),.17,steel)
-    for x in [span*j for j in (-2,-1,0,1,2)]:
-        for y in (-3.51,3.51):
-            cyl(x,y,4.11,.178,6.63,steel,10)
-            for s in (-1,1):
-                beam((x,y,5.23),(x,y+s*3.11,7.21),.129,steel)
-                if abs(x+s*2.6)<20:beam((x,y,5.42),(x+s*2.6,y,7.32),.144,steel)
-        beam((x,-6.7,7.19),(x,6.7,7.19),.163,steel)
-
-
 def stands():
-    # South terrace and continuous rails along the two sides.
-    for s in (-1,1):
-        with frame(0,90.91*s,0 if s>0 else pi):
-            for j in range(7):
-                b=.33*(j+1)
-                box(0,j*.772+.389,b/2,105.2,.774,b,('bdc8c6' if s==1 else 'd7cfbe'))
-                for i in (-1,1):
-                    box(24*i,j*.772+.39,b+.037,27,.65,.093,'83b1c2' if s==1 else 'c3b6a6')
-            for x in (-42,-12,12,42):steps(x,-.1,.134,2.5,5.55,2.23,14,rails=False,cheek=0)
-            for l,r in [(-52,-43.48),(-40.5,-13.6),(-10.4,10.4),(13.6,40.5),(43.48,52)]:
-                rail(l,0,.19,r,0,.19,bars=8)
-            rail(-52,5.21,2.31,52,5.21,2.31)
-    for s in (-1,1):
-        sections=[(-90,-51),(-48,48),(51,90)] if s<0 else [(-90,-24),(24,90)]
-        for a,b in sections:
-            for j in range(6):
-                h=.32*(j+1)
-                box((48.7+j*.77)*s,(a+b)/2,h*.5,.775,b-a,h,'b8beb7')
-                if j>0:
-                    box((48.7+j*.77)*s,(a+b)/2,h+.032,.67,b-a-.11,.075,
-                        '80b7c9' if (a+b)*s>0 else '89afbc')
-            rail(48.3*s,a,.14,48.3*s,b,.14,bars=7)
-            rail(52.77*s,a,1.92,52.77*s,b,1.92)
+    end_terraces()
+    side_terraces()
+    group('竹园操场 · 主席台看台')
     with frame(51.47,.77,-pi/2):
         box(0,0,.77,39.76,9.62,1.54,'b4aea1')
         box(0,0,1.615,40.12,9.78,.19,'d2cebf')
         box(0,3.94,3.24,38.95,1.71,3.29,'c2bdb0')
+        # Deep outer frame, inset reveal and a jointed sandstone plinth.
+        with material('Cladding'):
+            box(0,2.978,4.949,39.53,.634,.401,'e3dccd')
+            box(0,2.917,4.733,39.421,.368,.068,'7d786c')
+            for s in [-1,1]:
+                box(s*19.476,2.953,3.254,.578,.695,3.271,'e5dfd3')
+            for j in range(4):
+                for u in range(32):
+                    x=1.231*(u-15.5)
+                    box(x,-4.832,.325+.328*j,1.213,.068,.319,
+                        ('b7ae9d','b2a991','b3a996','b9b29f')[(j*3+u*7)%4])
+            box(0,-4.863,1.493,39.85,.174,.101,'84796b')
+            box(0,-4.817,1.685,40.1,.321,.128,'dbd2c0')
+        with material('Metalwork'):
+            for x in [-18.8,-9.96,0,9.96,18.8]:
+                box(x,-4.903,.628,.112,.055,.216,'494c48')
+                for j in range(4):box(x,-4.939,.566+j*.044,.093,.032,.014,'a6a6a1')
         for i in range(3):
             box(0,1.04+i*.75,1.84+.26*i,38.92,.77,.28,'c6c7bc')
         for x in (-18,18):
@@ -205,15 +145,20 @@ def stands():
         for i in range(3):
             for x in positions(35,32):
                 if any(abs(x-j)<.6 for j in (-10,0,10)):continue
-                box(x,1.03+i*.75,2.08+.26*i,.85,.44,.16,'7396a2')
-                box(x,1.25+i*.75,2.26+.26*i,.85,.079,.39,'6a8f9a')
+                for u in (-.226,.226):
+                    color='708d9a' if i%2 else '809ca6'
+                    box(x+u,1.014+i*.75,2.066+.26*i,.437,.446,.099,color)
+                    box(x+u,1.228+i*.75,2.246+.26*i,.432,.069,.36,color)
+                    box(x+u,1.228+i*.75,2.428+.26*i,.398,.075,.041,'9cb4b9')
+                    box(x+u,.799+i*.75,2.063+.26*i,.411,.03,.047,'637880')
         for s in (-1,1):
             steps(21.45*s,-6.15,.14,2.66,5.9,1.562,10,cheek=.14,rails=True)
             box(21.45*s,2,.833,2.9,4.56,1.67,ashlar)
             rail(22.79*s,-.27,1.69,22.79*s,4.6,1.69)
             rail(10.09*s,-4.58,1.71,19.71*s,-4.58,1.71)
-        group('竹园操场 · 张拉膜与钢桁架')
+        rail(-10,-4.579,1.71,10,-4.579,1.71,h=.88,c='5e6666',bars=8)
         membrane()
+    group('竹园操场 · 灯柱与跳远区')
     # Lighting and the long jump runway on the west side of the grounds.
     tile(-48.1,51,.212,1.61,48.4,'a36554')
     tile(-47.84,81,.213,3.14,8.16,'dac8a4')

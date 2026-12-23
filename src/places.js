@@ -1,6 +1,6 @@
 // Cameras use the same east, north, up frames as the Blender model.
 import views from '../model/views.json'
-import frames from './frames.json'
+import frames from './frames.json' with {type:'json'}
 const cherry = [-176,280.6,40,.217], axis=[89,-33,32,Math.PI+.115]
 const point = (frame,p) => {
  if(!frame) return p

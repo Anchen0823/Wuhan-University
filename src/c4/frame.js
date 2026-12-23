@@ -1,5 +1,5 @@
 import * as T from 'three'
-import frames from '../frames.json'
+import frames from '../frames.json' with {type:'json'}
 
 // Blender's local east/north/up frame to the existing Three.js campus.
 // Do not align by eye. views.json, west-route.json and the GLBs share this datum.

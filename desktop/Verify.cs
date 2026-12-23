@@ -46,6 +46,7 @@ sealed partial class CampusWindow
             """);
         await Task.Delay(540);
         await Snapshot("arrival");
+        await CheckLook();
         // Count submitted frames, not just browser animation callbacks. The
         // small wrapper is installed inside this test page only.
         await core.ExecuteScriptAsync("""
@@ -115,10 +116,17 @@ sealed partial class CampusWindow
         await core.ExecuteScriptAsync("document.getElementById('share').click();document.getElementById('viewName').value='复测机位';document.getElementById('saveView').requestSubmit()");
         await Expect("document.querySelector('#savedViews button')?.textContent==='复测机位'");
         await Snapshot("bookmarks");
-        await core.ExecuteScriptAsync("document.getElementById('bookmarks').close();document.getElementById('quality').click()");
+        await core.ExecuteScriptAsync("document.getElementById('bookmarks').close()");
+        await CheckGate();
+        var scenes = new List<JsonElement>();
+        await InspectDistricts(scenes, false);
+        await Jump("#c4/walk");
+        await core.ExecuteScriptAsync("document.getElementById('quality').click()");
         await Expect("document.body?.dataset.quality==='lite' && document.body.classList.contains('walking')");
         await Task.Delay(500);
         await Snapshot("lite");
+        await InspectDistricts(scenes, true);
+        await Jump("#c4/walk");
         await core.ExecuteScriptAsync("document.getElementById('share').click();document.querySelector('#savedViews button').click()");
         await Expect("!document.getElementById('bookmarks').open && document.body.classList.contains('walking')");
         await core.ExecuteScriptAsync("document.getElementById('quality').click()");
@@ -133,7 +141,7 @@ sealed partial class CampusWindow
             File.GetLastWriteTimeUtc(path) >= run.AddSeconds(-1) && new FileInfo(path).Length > 4096).Count();
         var result = new {
             startupMs, movement = JsonSerializer.Deserialize<JsonElement>(motion), device = JsonSerializer.Deserialize<JsonElement>(device),
-            resources=files.Count, initialRequests, shots, saves, missing,
+            resources=files.Count, initialRequests, shots, saves, missing, scenes,
             loaded= requests.Distinct().OrderBy(s=>s).ToArray()
         };
         File.WriteAllText(outputPath, JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));

@@ -1,10 +1,22 @@
 import * as T from 'three'
 
+// Use the same single playing surface for rendering and walk regression
+// tests. The individual painted stripes shouldn't act as tiny stairs.
+export function fieldPlane(mesh,box=new T.Box3().setFromObject(mesh,true)){
+ const size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3())
+ const flat=new T.PlaneGeometry(size.x,size.z)
+ flat.rotateX(-Math.PI/2)
+ center.y=box.max.y-.035
+ flat.translate(center.x,center.y,center.z)
+ flat.applyMatrix4(mesh.matrixWorld.clone().invert())
+ return flat
+}
+
 // The lane lines in Blender are editable 10 cm ribbons. At an oblique angle
 // a ribbon can fall between screen pixels. Rasterise the *actual GLB faces*
 // together once, so texture mipmaps preserve the coverage of every stripe.
 // Keep posts, nets, athletes, stands and all vertical geometry in 3D.
-export function paintField(mesh,renderer){
+export function paintField(mesh,renderer,lite){
  const geometry=mesh.geometry
  const {position,color}=geometry.attributes
  const index=geometry.index
@@ -12,9 +24,9 @@ export function paintField(mesh,renderer){
  const coords=Array.from({length:position.count},(_,i)=>
   new T.Vector3().fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld))
  const box=new T.Box3().setFromPoints(coords)
- const size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3())
+ const size=box.getSize(new T.Vector3())
  const length=Math.min(renderer.capabilities.maxTextureSize,
-  matchMedia('(pointer:coarse)').matches?2048:3584)
+  matchMedia('(pointer:coarse)').matches?2048:lite?3584:6144)
  const sheet=document.createElement('canvas')
  sheet.width=Math.round(length*size.x/size.z)
  sheet.height=length
@@ -51,12 +63,7 @@ export function paintField(mesh,renderer){
  const pattern=new T.CanvasTexture(sheet)
  pattern.colorSpace=T.SRGBColorSpace
  pattern.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy())
- const flat=new T.PlaneGeometry(size.x,size.z)
- flat.rotateX(-Math.PI/2)
- center.y=box.max.y-.035
- flat.translate(center.x,center.y,center.z)
- flat.applyMatrix4(mesh.matrixWorld.clone().invert())
- mesh.geometry=flat
+ mesh.geometry=fieldPlane(mesh,box)
  mesh.material=new T.MeshStandardMaterial({map:pattern,roughness:.92,name:'Track'})
  geometry.dispose()
 }

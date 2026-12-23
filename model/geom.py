@@ -163,6 +163,9 @@ def realize():
         mesh=bpy.data.meshes.new(name+' / '+slot)
         mesh.from_pydata(pts,[],faces)
         mesh.update()
+        if name.startswith('竹园操场') and slot=='Fabric':
+            # The tension membrane is continuous between eave and head ring.
+            mesh.polygons.foreach_set('use_smooth',np.ones(len(faces),dtype=bool))
         attr=mesh.color_attributes.new(name='Pigment',type='BYTE_COLOR',domain='CORNER')
         values=np.array([rgb(c) for c in clrs],dtype='f').repeat([len(f) for f in faces],axis=0)
         attr.data.foreach_set('color',values.ravel())

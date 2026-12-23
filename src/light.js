@@ -52,7 +52,7 @@ export function surface(mat,isTree=false){
  const lake=mat.name==='Lake'
  const glass=mat.name==='Glazing'
  const key=mat.name
- const snow=isTree||['Paint','Stone','Tile','Cladding','Granite','Track','Foliage','Fabric','Timber','Metalwork','Relief'].includes(key)
+ const snow=isTree||['Paint','Stone','Tile','Cladding','Granite','Track','Foliage','Fabric','Timber','Metalwork','Relief','Terrace','Tread','Deck'].includes(key)
  const coat=isTree||key==='Foliage'?'.88':key==='Relief'||key==='Track'?'1.033':'.965'
  const wet=key==='Paving'||key==='Bitumen'
  const lamp={LampStrip:2.1,Lantern:5.3,SignLit:1.9,WindowLight:.87,Lettering_fff9ea:1.52}[key]

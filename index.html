@@ -44,14 +44,14 @@
   <div class="routeBar">
    <button id="routePlay" title="播放或暂停漫游"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path/></svg></button>
    <strong id="routeLabel"></strong><span id="routeGrade" title="相对 20 舍庭院的估计高差"></span>
-   <button id="routeSpeed" title="切换速度">4 m/s</button><button data-icon="close" id="routeClose" title="退出漫游"></button>
+   <button id="routeSpeed" title="切换速度">1.5 m/s</button><button data-icon="close" id="routeClose" title="退出漫游"></button>
   </div>
   <div class="routeGraph">
    <svg preserveAspectRatio="none" viewBox="0 0 600 40" aria-hidden="true"><path id="routeFill"/><path id="routeLine"/></svg>
-   <div id="routeCursor"></div><input type="range" min="0" max="671" step="any" value="0" aria-label="沿国软到竹园操场移动" id="routeSlider">
+   <div id="routeCursor"></div><input type="range" min="0" max="672" step="any" value="0" aria-label="沿国软到竹园操场移动" id="routeSlider">
   </div>
   <div class="routeText"><span>20 舍</span><span id="routeDist"></span><span>竹园操场</span></div>
-  <div class="routeHint">拖动剖面看沿途 · 高差相对起点估算</div>
+  <div class="routeHint">移动鼠标环顾 · WASD 自由走 · 拖动剖面回到路线 · 高差为估算</div>
  </section>
  <div class="row pager"><button class="circle glass" data-icon="prev" id="prev" title="上一处"></button><button class="circle ivory" data-icon="next" id="next" title="下一处"></button></div>
  <nav aria-label="切换景点"></nav>
@@ -78,12 +78,12 @@
  <div class="shotAction"><p id="shotHint"></p><button id="stand">进入此机位</button></div>
 </dialog>
 <dialog id="about" aria-labelledby="aboutTitle"><div class="dialogTop"><h2 id="aboutTitle">游览与操作</h2><button title="关闭说明" data-icon="close"></button></div>
-<p>左键拖动平移，按住 <strong>Shift</strong> 再用左键拖动旋转。鼠标指向想看的位置，滚轮缩放。手机单指旋转，双指平移或捏合缩放。</p>
+<p>地面漫游时移动鼠标即可转头。单击画面锁定鼠标，按 Esc 释放，按住 Shift 快走。俯瞰时左键拖动平移，Shift 加左键旋转。滚轮缩放。手机单指旋转，双指平移或捏合缩放。</p>
 <p>点选有名称的楼栋可定位，双击或双点可拉近查看。点「校园导览」可按简称或楼号搜索。小地图上的圆点表示当前视角中心。</p>
 <p>在国软 C4 或星湖路点「沿坡漫游」，可播放或拖动坡度剖面，沿西区走向竹园操场。高差以 20 舍庭院为起点估算，仅供观察模型。</p>
 <dl class="keys">
  <dt>/ 或 M</dt><dd>搜索地点 / 打开导览</dd>
- <dt>W A S D</dt><dd>平移视角</dd>
+ <dt>W A S D</dt><dd>地面行走或俯瞰平移</dd>
  <dt>Q E　＋ －</dt><dd>旋转与缩放</dd>
  <dt>← →　V</dt><dd>切换景点与预设机位</dd>
  <dt>R　Home</dt><dd>复位当前视角 / 全校鸟瞰</dd>

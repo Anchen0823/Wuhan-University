@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {footing} from './footing.js'
 
 // Index the terrain already in the GLB. All distances here are metres in
 // Three.js world coordinates (east, up, south), including dequantisation.
@@ -43,10 +44,12 @@ function heights(land){
 export function spatialIndex(meshes,camera,fallback=()=>0){
  const land=meshes.find(m=>m.material.name==='Relief')
  const ground=land?heights(land):fallback
+ const feet=footing(ground)
  const ray=new T.Raycaster(),point=new T.Vector3()
  const items=[]
  function append(batch){
   for(const mesh of batch){
+   feet.append(mesh)
    const geo=mesh.geometry
    if(!geo.boundingBox)geo.computeBoundingBox()
    items.push({mesh,box:geo.boundingBox.clone().applyMatrix4(mesh.matrixWorld)})
@@ -79,5 +82,5 @@ export function spatialIndex(meshes,camera,fallback=()=>0){
   }
   return hit
  }
- return {pick,ground,append}
+ return {pick,ground,...feet,append}
 }

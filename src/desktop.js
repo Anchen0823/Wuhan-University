@@ -26,6 +26,7 @@ export function bindDesktop({quality,pause,currentView,go,notify}){
  dialog.id='bookmarks'
  dialog.setAttribute('aria-labelledby','bookmarkTitle')
  dialog.innerHTML=`<div class="dialogTop"><h2 id="bookmarkTitle">我的机位</h2><button title="关闭机位" aria-label="关闭机位">×</button></div>
+ <fieldset id="starts"><legend>步行起点</legend></fieldset>
  <form id="saveView"><label for="viewName">当前位置</label><div><input id="viewName" maxlength="36" autocomplete="off" required><button>收藏机位</button></div></form>
  <div id="savedViews"></div>
  <form id="visitView"><label for="viewCode">视角码</label><div><input id="viewCode" maxlength="350" autocomplete="off" spellcheck="false" placeholder="可粘贴其他机位的视角码" required><button>前往</button></div></form>
@@ -39,6 +40,22 @@ export function bindDesktop({quality,pause,currentView,go,notify}){
  const visit=value=>{
   if(go(value.trim()))dialog.close()
   else status.textContent='请检查视角码或地点名称'
+ }
+ const starts=[
+  ['20 舍院门','#west-road/route@17.4'],
+  ['下行台阶','#west-road/route@345'],
+  ['星湖路','#lake-road/walk'],
+  ['咖啡店','#coffee/walk'],
+  ['曲桥上亭前','#xinghu/walk@-579.61,17.8,1153.99,-575.5,18.3,1138.52,56'],
+  ['林下石径','#stonegarden/walk'],
+  ['竹园西门','#west-road/route@664'],
+  ['主席台前','#zhuyuan/walk@-383,14.854,1111,-367,17.7,1107,43']
+ ]
+ for(const [name,path] of starts){
+  const button=document.createElement('button')
+  button.textContent=name
+  button.onclick=()=>visit('?season='+document.body.dataset.season+path)
+  $('starts').append(button)
  }
  const update=(items,message)=>{
   try{
@@ -94,7 +111,7 @@ export function bindDesktop({quality,pause,currentView,go,notify}){
    if(!e.repeat)send('fullscreen')
   }
   if(document.querySelector('dialog[open]'))return
-  if(e.key==='Escape')send('escape')
+  if(e.key==='Escape'&&!document.pointerLockElement&&!e.defaultPrevented)send('escape')
   if(e.ctrlKey&&e.key.toLowerCase()==='s'){e.preventDefault();if(!e.repeat)$('save').click()}
  })
  const help=document.createElement('p')

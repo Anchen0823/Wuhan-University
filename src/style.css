@@ -6,6 +6,8 @@ button:focus-visible{outline:3px solid #d79c53;outline-offset:4px}
 button svg{flex:none;width:19px;height:19px}
 #stage,#shade,#boot{position:fixed;inset:0}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
 canvas.pan{cursor:move}
+.walking #stage canvas{cursor:crosshair}
+.looking :is(#shade,header,aside,footer,.pin,#pad,#selection){display:none}
 #shade{pointer-events:none;background:linear-gradient(180deg,#0d2b327d 0%,transparent 20%,transparent 55%,#0b24232e 69%,#091e20db 100%)}
 header{position:fixed;left:var(--edge);right:var(--edge);top:max(32px,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;pointer-events:none}
 header>*{pointer-events:auto}

@@ -1,5 +1,5 @@
 """Run in background with Blender. Rebuilds the editable diorama and web meshes."""
-import bpy,sys,json,pickle
+import bpy,sys,json,pickle,os
 from pathlib import Path
 from mathutils import Vector
 from math import sin,cos,pi,tan,radians
@@ -156,6 +156,8 @@ for screen in bpy.data.screens:
             space.region_3d.view_rotation=scene.camera.rotation_euler.to_quaternion()
             space.region_3d.view_perspective='ORTHO'
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'Wuhan-University.blend'),compress=True)
+destination=Path(os.environ.get('WHU_CAMPUS_BLEND',ROOT/'Wuhan-University.blend')).resolve()
+destination.parent.mkdir(exist_ok=True,parents=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(destination),compress=True)
 print('DONE',len(scene.objects),'objects',flush=True)
 

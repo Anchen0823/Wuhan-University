@@ -1,6 +1,8 @@
 import {bindDesktop} from './desktop.js'
 import * as T from 'three'
 import {CampusControls} from './controls.js'
+import {pedestrian,eyeHeight} from './pedestrian.js'
+import './route.css'
 import {spatialIndex} from './terrain.js'
 import {createGuide} from './guide.js'
 import {streamCampus} from './stream.js'
@@ -13,23 +15,39 @@ import {season,lakeside,pondReflection,accents} from './xinghu.js'
 import {courtyard} from './c4/frame.js'
 import {createDistrict} from './c4/runtime.js'
 import {courtPanel} from './c4/panel.js'
-let district,campus,baseReady=false,action=0,waiting=false
-let effect,reflect,illuminate,stream,trail
+let district,campus,baseReady=false,action=0,waiting=false,probe
+let effect,reflect,illuminate,stream,trail,walker,heading=0,tilt=0,offTrail=false
 const snowCaps=[]
+function follow(distance,travel=false){
+ return along(distance,camera.aspect,(x,z)=>walker.sample(x,z,false),heading,tilt,travel&&!reduce)
+}
+function correctEye(){
+ if(!controls.walk)return
+ const {x,y,z}=camera.position
+ const level=walker.sample(x,z,false)
+ if(!Number.isFinite(level)||y>=level+1.49)return
+ const rise=level+eyeHeight-y
+ camera.position.y+=rise
+ controls.target.y+=rise
+ controls.sync()
+}
 function draw(){
+ controls.setWalk(!tween&&mode?walker:null)
+ correctEye()
  const inside=district.render(camera,!!season.value,baseReady,!!effect,!!tween,mode==='route')
- controls.walk=inside&&!tween&&mode==='walk'&&places[current].id==='c4'?district.walker:null
  const walking=!!controls.walk
  if(walking!==document.body.classList.contains('walking')){
   document.body.classList.toggle('walking',walking)
   controls.stick.set(0,0)
  }
- if(inside)return
- dome.position.copy(camera.position)
- reflect?.(camera)
- illuminate?.(camera,controls.target)
- if(effect)effect.render(camera.position.distanceTo(controls.target))
- else renderer.render(scene,camera)
+ if(!inside){
+  dome.position.copy(camera.position)
+  reflect?.(camera)
+  illuminate?.(camera,controls.target)
+  if(effect)effect.render(camera.position.distanceTo(controls.target))
+  else renderer.render(scene,camera)
+ }
+ probe?.submit()
 }
 
 const $=id=>document.getElementById(id)
@@ -160,7 +178,7 @@ function show(index){
  $('place').textContent=p.title
  $('place').classList.toggle('long',p.title.length>9)
  $('count').innerHTML='<b>'+(index<tourSize?num(index):'地图')+'</b><i></i>'+p.area
- $('desc').textContent=onFoot?(low()?'摇杆行走，单指转向，双指缩放。拉远可看全貌。':'WASD 行走，左键平移，Shift + 左键转向。滚轮拉远可看全貌。'):p.desc
+ $('desc').textContent=mode==='walk'?(low()?'摇杆行走，单指转向，双指缩放。拉远可看全貌。':'移动鼠标转头，单击锁定，Esc 释放。WASD 行走，Shift 快走。'):p.desc
  $('viewpoint').hidden=!p.walk
  $('startRoute').hidden=!['it','c4','west-lab','west-road','xinghu','lake-road','zhuyuan'].includes(p.id)
  const next=nextView()
@@ -189,7 +207,7 @@ const coords=p=>p.map(x=>Number(x.toFixed(3))).join(',')
 function validPose(arr){
  if(!Array.isArray(arr)||arr.length!==7||!arr.every(Number.isFinite))return false
  const [x,h,z,a,b,c,f]=arr,d=Math.hypot(x-a,h-b,z-c)
- return f>=10&&f<=100&&d>=3.99&&d<=7851&&Math.abs(a)<=2000&&Math.abs(c)<=2450&&b>=-5&&b<175&&h>0&&h<=8200
+ return f>=10&&f<=100&&d>=3.99&&d<=7851&&Math.abs(a)<=2000&&Math.abs(c)<=2450&&b>=-18&&b<175&&h>0&&h<=8200
 }
 function orbit(on){
  controls.autoRotate=on
@@ -198,18 +216,29 @@ function orbit(on){
 }
 function interrupt(){
  trail?.pause()
+ if(mode==='route'&&controls.walk){
+  offTrail=true
+  trail.track(camera.position.x,-camera.position.z)
+ }
  tween=null
  if(controls.autoRotate)orbit(false)
  modified=true
 }
 function preset(index,viewMode){
- if(viewMode==='route')return along(trail.distance,camera.aspect)
+ if(viewMode==='route')return follow(trail.distance)
  const p=places[index],view=viewMode?p[viewMode]:p
  const end=V(view.look)
  const width=index===overview ? .77 : p.id==='gate' ? 1.64 : p.id==='sakura' ? .58 : 1.13
  const underTrees=viewMode||p.id==='coffee'||p.id==='lake-road'
  const scale=underTrees?1:Math.max(1,width/camera.aspect)**.79
  const dest=V(view.eye).sub(end).multiplyScalar(scale).add(end)
+ // Place ordinary sidewalk starts at walking height on the actual road.
+ // Keep the original court camera, elevated and water compositions intact.
+ if(viewMode==='walk'&&p.id!=='c4'){
+  const h=walker?.sample(dest.x,dest.z,false)
+  const dy=h+eyeHeight-dest.y
+  if(Number.isFinite(dy)&&Math.abs(dy)<.42){dest.y+=dy;end.y+=dy}
+ }
  // On phones widen the ground lens without moving through buildings behind it.
  const fov=underTrees?Math.min(93,view.fov*Math.max(1,1.24/camera.aspect)**.687):view.fov
  if(mobile()&&p.id==='gate'){end.x+=.8;dest.x+=.8}
@@ -263,17 +292,25 @@ function arrive(index,instant,desired,custom,record,distance){
  const repeat=index===current&&next===mode
  if(record==='push'&&hash!==location.hash&&!(repeat&&!custom&&modified)){
   // Save the view we are leaving, even when it no longer matches a preset.
-  history.replaceState({whu:serial,pose:tween?.goal||pose(),anchor,modified,distance:trail.distance},'')
+  history.replaceState({whu:serial,pose:tween?.goal||pose(),anchor,modified,distance:trail.distance,offTrail:offTrail||!!heading||!!tilt},'')
   history.pushState({whu:++serial},'',hash)
  }else if(record!=='restore'){
   history.replaceState({whu:serial},'',hash)
  }
  controls.stop();orbit(false)
+ heading=tilt=0
+ offTrail=false
  trail.hide()
  mode=next;modified=!!custom
  show(index)
  if(follow){
-  trail.start(distance,!reduce&&record==='push')
+  const manual=!!custom&&history.state?.offTrail
+  trail.start(distance,!manual&&!reduce&&record==='push',manual)
+  if(manual){
+   offTrail=true
+   trail.track(custom[0],-custom[2])
+   glide(custom,instant)
+  }
   return
  }
  const destination=custom||preset(index,mode)
@@ -299,7 +336,8 @@ function restore(instant=false){
 }
 function currentView(){
  const url=new URL(location.href)
- url.hash=route(current,mode)+'@'+(mode==='route'?trail.distance.toFixed(2):coords(tween?.goal||pose()))
+ const followOnly=mode==='route'&&!offTrail&&!heading&&!tilt
+ url.hash=route(current,mode==='route'&&!followOnly?'walk':mode)+'@'+(followOnly?trail.distance.toFixed(2):coords(tween?.goal||pose()))
  return url.href
 }
 function goToCode(value){
@@ -314,7 +352,7 @@ function goToCode(value){
  if(weather)url.searchParams.set('season',weather)
  else url.searchParams.delete('season')
  // A saved view can be the same location in different light.
- history.replaceState({whu:serial,pose:tween?.goal||pose(),anchor,modified,distance:trail.distance},'')
+ history.replaceState({whu:serial,pose:tween?.goal||pose(),anchor,modified,distance:trail.distance,offTrail:offTrail||!!heading||!!tilt},'')
  url.hash=value.slice(value.indexOf('#'))
  history.pushState({whu:++serial},'',url)
  restore()
@@ -341,14 +379,16 @@ function highlight(){
   ((v.x+1)*innerWidth*.5).toFixed(1)+','+((1-v.y)*innerHeight*.5).toFixed(1)).join('L')+'Z')
 }
 function refreshShadow(){
- const d=camera.position.distanceTo(controls.target)
+ const onFoot=!!mode&&!tween
+ const d=onFoot?16:camera.position.distanceTo(controls.target)
+ const center=onFoot?controls.target.clone().sub(camera.position).setLength(11).add(camera.position):controls.target
  camera.near=Math.min(7,Math.max(.075,d*.0018))
  camera.updateProjectionMatrix()
  scene.fog.density=(season.value?1.35:1.05)/((season.value?362:740)+d*3.1)
  scene.background.copy(scene.fog.color).lerp(new T.Color(0x82b9d9),T.MathUtils.clamp(1-d/170,0,1))
  const span=Math.min(2450,Math.max(27,d*.72))
- if(Math.abs(span-shadowRadius)<span*.14&&focus.distanceTo(controls.target)<span*.14)return
- focus.copy(controls.target);shadowRadius=span
+ if(Math.abs(span-shadowRadius)<span*.14&&focus.distanceTo(center)<span*.14)return
+ focus.copy(center);shadowRadius=span
  sun.position.copy(focus).addScaledVector(new T.Vector3(-.85,1,.62),span+280)
  sun.target.position.copy(focus)
  const c=sun.shadow.camera
@@ -400,8 +440,8 @@ function projectPins(){
 function frame(now){
  requestAnimationFrame(frame)
  if(!ready)return
- const step=Math.min(mode==='route' ? .2 : .05,(now-previous)/1000);previous=now
- if(mode==='route')trail.tick(step)
+ const step=Math.max(0,Math.min(.066,(now-previous)/1000));previous=now
+ if(mode==='route'&&!tween)trail.tick(step)
  if(tween){
   const {start,end,a,b,begin,ms,lift,f,to}=tween
   const v=Math.max(0,Math.min(1,(now-begin)/ms)),t=v*v*(3-2*v),w=Math.sin(t*Math.PI)
@@ -409,7 +449,7 @@ function frame(now){
   controls.target.lerpVectors(start,end,t)
   camera.position.setFromSpherical(s).add(controls.target)
   camera.position.y+=w*lift
-  camera.position.y=Math.max(camera.position.y,controls.height(camera.position)+.86)
+  camera.position.y=Math.max(camera.position.y,controls.height(camera.position)+(mode?1.49:.86))
   camera.fov=T.MathUtils.lerp(f,to,t)
   if(v===1)tween=null
   controls.sync()
@@ -470,7 +510,15 @@ function mapMove(x,y){
 function bind(){
  document.querySelector('.kicker').append($('startRoute'))
  trail=routePanel({
-  seek:distance=>{controls.stop();orbit(false);glide(along(distance,camera.aspect),true)},
+  seek:(distance,travel,rejoin=false)=>{
+   if(!travel){
+    controls.stop(false);orbit(false)
+    heading=tilt=0
+   }
+   offTrail=false
+   const dest=follow(distance,travel)
+   glide(dest,!rejoin,rejoin&&Math.hypot(dest[0]-camera.position.x,dest[2]-camera.position.z)<6)
+  },
   close:()=>{if(serial>0)history.back();else fly(indexOf('c4'),true,'',null,'reset')}
  })
  $('startRoute').onclick=()=>fly(indexOf('west-road'),true,'route')
@@ -565,11 +613,12 @@ function bind(){
    e.preventDefault();guide(true);return
   }
   if(e.ctrlKey||e.metaKey)return
-  if(e.target===$('routeSlider')&&key!=='escape')return
+  if(e.target===$('routeSlider')&&key.startsWith('arrow'))return
+  if(key==='escape'&&controls.locked){e.preventDefault();controls.releaseMouse();return}
   if(controls.key(e)||e.repeat)return
   if(key==='h')document.body.classList.toggle('clean')
   else if(key==='escape'&&document.body.classList.contains('clean'))document.body.classList.remove('clean')
-  else if(controls.walk&&/^[1-4]$/.test(key))chooseAngle(Number(key)-1)
+  else if(controls.walk&&places[current].id==='c4'&&/^[1-4]$/.test(key))chooseAngle(Number(key)-1)
   else if(key==='arrowleft')move(-1)
   else if(key==='arrowright')move(1)
   else if(key==='home')fly(overview)
@@ -578,7 +627,15 @@ function bind(){
   else if(key==='r')reset()
   else if(key==='t')toggleLighting()
   else if(key==='m')guide(false)
-  else if(key==='escape'){controls.stop();interrupt()}
+  else if(key==='escape'){
+   controls.stop()
+   if(controls.autoRotate||trail.running||tween){interrupt();e.preventDefault()}
+   else if(controls.walk&&!controls.cursorFree){
+    controls.cursorFree=true
+    notice('单击画面继续转头')
+   }
+   return
+  }
   else return
   e.preventDefault()
  })
@@ -603,15 +660,16 @@ async function setup(){
  const treeMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:1})
  surface(treeMaterial,true)
  const applied=new Set()
- let index
+ let index,plantings
  stream=streamCampus((glb,trees)=>{
+  plantings=trees
   const batch=[],prototypes=new Map()
   let pond
    glb.scene.updateMatrixWorld(true)
    glb.scene.traverse(o=>{
     if(!o.isMesh)return
     if(o.name.startsWith('Grove_')){o.material=treeMaterial;prototypes.set(o.name,o);o.visible=false;return}
-    if(o.name.startsWith('竹园操场')&&o.material.name==='Track')paintField(o,renderer)
+    if(o.name.startsWith('竹园操场')&&o.material.name==='Track')paintField(o,renderer,district.lite)
     const m=o.material
     if(!applied.has(m)){
      surface(m,m.name==='Foliage')
@@ -628,7 +686,7 @@ async function setup(){
     batch.push(o)
    })
    scene.add(glb.scene)
-   if(pond)reflect=pondReflection(pond,scene,renderer,low())
+   if(pond)reflect=pondReflection(pond,scene,renderer,district.lite||low())
   if(prototypes.size)plant(prototypes,trees)
   if(index)index.append(batch)
   else pickable.push(...batch)
@@ -640,8 +698,9 @@ async function setup(){
  campus=(place,report=()=>{})=>{
   if(!booting)booting=stream.boot(place,report,ready).then(()=>{
    index=spatialIndex(pickable,camera)
+   index.trunks(plantings)
    if(controls)controls.index=index
-   illuminate=accents(scene,low())
+   illuminate=accents(scene,district.lite||low())
    baseReady=true
    dirty=true
    document.body.dataset.campus='ready'
@@ -668,9 +727,77 @@ async function setup(){
  }
  progress(96)
  const fallback=()=>spatialIndex([],camera,district.walker?.ground)
- const exitGate=()=>{if(!waiting)fly(indexOf('west-road'),true,'route',null,'push',17.4)}
- const pullBack=()=>{if(!waiting)fly(indexOf('c4'),false,'')}
- controls=new CampusControls(camera,$('stage'),index||fallback(),{change:()=>{dirty=true},interrupt,focus:focusPoint,select,exitGate,pullBack},reduce)
+ const exitGate=()=>{
+  if(waiting||places[current].id!=='c4'||mode!=='walk')return
+  const road=indexOf('west-road')
+  // Retain the exact crossing point, held keys, gaze and cursor capture.
+  // Route playback starts only when the walker chooses Play.
+  requestScene(baseReady?[]:[campus(places[road],areaProgress)],()=>{
+   history.replaceState({whu:serial,pose:pose(),anchor,modified:true},'')
+   history.pushState({whu:++serial},'','#west-road/route@17.4')
+   mode='route';offTrail=true
+   show(road)
+   trail.start(17.4,false,true)
+   trail.track(camera.position.x,-camera.position.z)
+   dirty=true
+  })
+ }
+ walker=pedestrian(()=>index,()=>season.value?null:district.walker,exitGate,reduce)
+ const pullBack=()=>{if(!waiting)fly(current,false,'')}
+ const land=()=>{
+  const eye=camera.position
+  if(Number.isFinite(walker.sample(eye.x,eye.z)))return
+  // Some photographic compositions (e.g. the pavilion across the pond)
+  // intentionally have no land beneath the lens. Start on the nearest
+  // unobstructed walkway, preserving the selected viewing direction.
+  for(let r=.25;r<=20;r+=.25){
+   const count=Math.ceil(2*Math.PI*r/.28)
+   for(let i=0;i<count;i++){
+    const x=eye.x+r*Math.cos(i*2*Math.PI/count),z=eye.z+r*Math.sin(i*2*Math.PI/count)
+    const h=walker.sample(x,z)
+    if(!Number.isFinite(h))continue
+    const delta=new T.Vector3(x,h+eyeHeight,z).sub(eye)
+    controls.target.add(delta);eye.add(delta);controls.sync()
+    walker.reset()
+    if(r>1)notice('已在附近步道落脚')
+    return
+   }
+  }
+ }
+ const look=(yaw,pitch)=>{
+  if(!trail.running)return false
+  heading+=yaw;tilt=T.MathUtils.clamp(tilt+pitch,-1.41,1.41)
+  dirty=true
+  return true
+ }
+ const walked=()=>{
+  if(mode!=='route')return
+  offTrail=true
+  trail.track(camera.position.x,-camera.position.z)
+ }
+ controls=new CampusControls(camera,$('stage'),index||fallback(),
+  {change:()=>{dirty=true},interrupt,focus:focusPoint,select,pullBack,land,look,walked},reduce)
+ if(window.__WHU_VERIFY__){
+  const samples=[]
+  probe=window.campusProbe={
+   samples,
+   submit(){
+    if(!this.recording)return
+    const {x,y,z}=camera.position
+    samples.push([performance.now(),y-walker.sample(x,z,false)])
+   },
+   get settled(){return ready&&!tween&&!waiting&&!dirty&&!trail.running&&$('loadingArea').hidden},
+   get current(){return {id:places[current].id,mode,pose:pose(),offTrail,code:currentView().split('#')[1]}},
+   get support(){
+    const {x,y,z}=camera.position
+    return y-walker.sample(x,z,false)
+   },
+   get free(){
+    const {x,z}=camera.position
+    return Number.isFinite(walker.sample(x,z))
+   }
+  }
+ }
  bind()
  bindDesktop({quality:document.body.dataset.quality,currentView,go:goToCode,notify:notice,
   pause:()=>{trail.pause();controls.stop();orbit(false)}})

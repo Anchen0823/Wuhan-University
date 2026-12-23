@@ -18,6 +18,7 @@ const name='武汉大学.exe'
 await import('./icon.mjs')
 await build()
 await import('../model/c4/check.mjs')
+await import('../model/walk-check.mjs')
 const lock=JSON.parse(await readFile('desktop/packages.lock.json','utf8'))
 const sdk=lock.dependencies['net8.0-windows7.0']['Microsoft.Web.WebView2'].resolved
 const folder=join(env.NUGET_PACKAGES,'microsoft.web.webview2',sdk)

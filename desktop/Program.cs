@@ -109,6 +109,8 @@ sealed partial class CampusWindow : Form
         core.ContainsFullScreenElementChanged += (_, _) => Fullscreen(core.ContainsFullScreenElement);
         await core.AddScriptToExecuteOnDocumentCreatedAsync(
             "Object.defineProperty(window,'__WHU_LOCAL__',{value:true})");
+        if (verify) await core.AddScriptToExecuteOnDocumentCreatedAsync(
+            "Object.defineProperty(window,'__WHU_VERIFY__',{value:true})");
         core.Navigate(Origin + "/index.html");
         web.Focus();
     }

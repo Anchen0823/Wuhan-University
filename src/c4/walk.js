@@ -2,9 +2,9 @@ import * as T from 'three'
 import {local,world} from './frame.js'
 
 const {clamp,radToDeg}=T.MathUtils
-// Solid objects in the court, in metres. Slide along the free axis when
-// meeting an obstacle and substep long drags so they cannot cross a shelter.
-function pass(a,b){
+// Local clearance envelope for the baked shelters and courtyard entrances.
+export function pass(a,b){
+ if(a>=28.89&&a<30.15&&b> -20.85&&b< -16.63)return true
  if(a< -28.72||a>28.89||b< -28.61||b> -10.39)return false
  if(b> -15.96&&b< -11.28&&((a>-27.93&&a< -20.19)||(a> -15.1&&a<8.11)||(a>15.6&&a<28.22)))return false
  if(b< -22.95&&b> -26.78&&a> -15.1&&a<6.74)return false
@@ -27,23 +27,6 @@ export function walker({grade:grid,camera}){
   p.z=terrain(p.x,p.y)
   return world(p).y
  }
- function move(eye,target,delta,exit){
-  const p=local(eye),end=local(eye.clone().add(delta))
-  const n=Math.max(1,Math.ceil(delta.length()/.105)),dx=(end.x-p.x)/n,dy=(end.y-p.y)/n
-  const height=clamp(p.z-terrain(p.x,p.y),1.48,2.03)
-  for(let i=0;i<n;i++){
-   if(p.x+dx>28.89&&p.y> -20.85&&p.y< -16.63){
-    exit()
-    return
-   }
-   if(pass(p.x+dx,p.y))p.x+=dx
-   if(pass(p.x,p.y+dy))p.y+=dy
-  }
-  p.z=terrain(p.x,p.y)+height
-  const next=world(p)
-  target.add(next.clone().sub(eye))
-  eye.copy(next)
- }
  function pose(index,aspect){
   // Frame the window study from the pavement, not the aerial still camera.
   const windowEye=terrain(7,-16.56)+1.76
@@ -56,5 +39,5 @@ export function walker({grade:grid,camera}){
   return [...world(eye).toArray(),...world(target).toArray(),
    Math.min(93,radToDeg(fov)*Math.max(1,1.24/aspect)**.687)]
  }
- return {ground,move,pose}
+ return {ground,pose}
 }

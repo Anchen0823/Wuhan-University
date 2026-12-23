@@ -1,4 +1,4 @@
-"""Validate the packaged campus and the west route before a Pages release."""
+"""Validate the campus and west route against the offline client resources."""
 from pathlib import Path
 import json
 from math import dist
@@ -23,14 +23,14 @@ for file in packs:
     assert 'EXT_meshopt_compression' in data['extensionsRequired']
     assert all('uri' not in t for t in data.get('images',[]))
     names.extend(o['name'] for o in data['nodes'])
-    deployed=root/'docs'/file.relative_to(root/'public')
-    assert deployed.read_bytes()==file.read_bytes(),file
+    packaged=root/'output/desktop/site'/file.relative_to(root/'public')
+    assert packaged.read_bytes()==file.read_bytes(),file
 raw=root/'output/campus.glb'
 if raw.exists():
     assert Counter(names)==Counter(o['name'] for o in glb(raw)['nodes'])
 assert names.count('Relief')==1
 groves=read('public/groves.json')
-assert read('docs/groves.json')==groves
+assert read('output/desktop/site/groves.json')==groves
 assert {f'Grove_{k}_{v}' for x,y,z,h,k,v in groves}<=set(names)
 route=read('src/west-route.json')
 path=LineString([p[:2] for p in route])

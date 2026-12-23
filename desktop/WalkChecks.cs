@@ -1,0 +1,134 @@
+using System.Text.Json;
+
+namespace WuhanCampus;
+
+sealed partial class CampusWindow
+{
+    async Task Jump(string code)
+    {
+        // Exercise the same validated view codes as the user's bookmark panel.
+        await core.ExecuteScriptAsync($$"""
+            (()=>{
+              const el=id=>document.getElementById(id)
+              if(!el('bookmarks').open)el('share').click()
+              el('viewCode').value={{JsonSerializer.Serialize(code)}}
+              el('visitView').requestSubmit()
+            })()
+            """);
+        await Expect($"!document.getElementById('bookmarks').open && location.hash==='{code[code.IndexOf('#')..]}' && window.campusProbe?.settled");
+    }
+
+    async Task CheckLook()
+    {
+        // Use plain mouse motion, with no pointer press or modifier key.
+        await core.ExecuteScriptAsync("""
+            (()=>{
+               const canvas=document.querySelector('#stage canvas'), probe=window.campusProbe
+               const pose=()=>probe.current.pose, start=pose()
+               const motion=(x,y)=>canvas.dispatchEvent(new MouseEvent('mousemove',
+                 {bubbles:true,buttons:0,movementX:x,movementY:y}))
+               motion(0,0);motion(185,95)
+               const end=pose()
+               window.checkLook=start.slice(0,3).every((v,i)=>v===end[i]) &&
+                 Math.abs(end[3]-start[3])>1 && end[4]<start[4] && probe.support>1.45
+               document.getElementById('reset').click()
+            })()
+            """);
+        await Expect("window.checkLook && window.campusProbe?.settled");
+    }
+
+    async Task CheckGate()
+    {
+        await Jump("?season=spring#c4/walk@-970.83,15.28,1157.63,-954.83,15.28,1157.3,53");
+        await core.ExecuteScriptAsync("""
+            dispatchEvent(new KeyboardEvent('keydown',{key:'w'}))
+            setTimeout(()=>dispatchEvent(new KeyboardEvent('keyup',{key:'w'})),1650)
+            """);
+        await Expect("campusProbe.current.mode==='route' && campusProbe.current.offTrail && campusProbe.current.pose[0]>-969 && campusProbe.support>1.49");
+        await Expect("campusProbe.settled && campusProbe.current.code.startsWith('west-road/walk@')");
+        await Task.Delay(850);
+        await Snapshot("gate-exit");
+        await core.ExecuteScriptAsync("document.getElementById('routePlay').click()");
+        await Expect("!campusProbe.current.offTrail && campusProbe.current.code.startsWith('west-road/route@') && +document.getElementById('routeSlider').value>20");
+        await core.ExecuteScriptAsync("document.getElementById('routePlay').click();document.getElementById('share').click()");
+        await Expect("document.querySelectorAll('#starts button').length===8");
+        await core.ExecuteScriptAsync("document.querySelectorAll('#starts button')[4].click()");
+        await Expect("campusProbe.current.id==='xinghu' && campusProbe.settled && campusProbe.free && campusProbe.support>1.48");
+        await core.ExecuteScriptAsync("history.back()");
+        await Expect("campusProbe.current.mode==='route' && campusProbe.settled && campusProbe.support>1.49");
+    }
+
+    async Task InspectDistricts(List<JsonElement> results, bool lite)
+    {
+        // Clean captures come from the actual single-file application.
+        var views = new (string name, string code, bool walk)[] {
+            ("south", "?season=spring#zhuyuan/walk", false),
+            ("grandstand", "?season=spring#zhuyuan/detail", false),
+            ("trackside", "?season=spring#zhuyuan/walk@-383,14.854,1111,-367,17.7,1107,43", true),
+            ("north", "?season=winter#zhuyuan/walk", false),
+            ("slope", "?season=spring#west-road/walk", true),
+            ("gate", "?season=spring#c4/detail", false),
+            ("stairs", "?season=spring#west-road/route@345", true),
+            ("lake", "?season=winter#xinghu/walk", true),
+            ("pavilion", "?season=winter#xinghu/detail", false),
+            ("bridge", "?season=spring#xinghu/walk@-579.61,17.8,1153.99,-575.5,18.3,1138.52,56", true),
+            ("street", "?season=winter#lake-road/walk", true),
+            ("promenade", "?season=spring#lake-road/detail", false),
+            ("cafe", "?season=winter#coffee/walk", true),
+            ("terrace", "?season=spring#coffee/detail", false),
+            ("grove", "?season=spring#grove/detail", false),
+            ("garden", "?season=winter#stonegarden/walk", false)
+        };
+        await core.ExecuteScriptAsync("document.body.classList.add('clean')");
+        foreach (var (name, code, walk) in views)
+        {
+            if (lite && !walk) continue;
+            await Jump(code);
+            var file=(lite ? "lite-" : "full-")+name;
+            await Snapshot(file);
+            var state=await core.ExecuteScriptAsync("""
+                (()=>{
+                  const p=window.campusProbe
+                  const gl=document.querySelector('canvas').getContext('webgl2')
+                  return {pose:p.current.pose,above:p.support,free:p.free,season:document.body.dataset.season,
+                          glError:gl.getError(),quality:document.body.dataset.quality}
+                })()
+                """);
+            if (!walk)
+            {
+                results.Add(JsonSerializer.SerializeToElement(new {file, start=JsonSerializer.Deserialize<JsonElement>(state)}));
+                continue;
+            }
+            await core.ExecuteScriptAsync("""
+                (()=>{
+                  const p=window.campusProbe
+                  p.samples.length=0
+                  p.start=performance.now(); p.recording=true
+                  dispatchEvent(new KeyboardEvent('keydown',{key:'w'}))
+                  setTimeout(()=>{
+                    dispatchEvent(new KeyboardEvent('keyup',{key:'w'}))
+                    p.recording=false; p.end=performance.now()
+                  },1400)
+                })()
+                """);
+            await Expect("window.campusProbe?.recording===false && campusProbe.samples.length>1");
+            var sample=await core.ExecuteScriptAsync("""
+                (()=>{
+                  const {samples:s,start,end}=campusProbe
+                  const heights=s.map(v=>v[1])
+                  const dt=s.slice(1).map((p,i)=>p[0]-s[i][0]).sort((a,b)=>a-b)
+                  return {frames:s.length,seconds:(end-start)/1000,submittedHz:Math.round(s.length*10000/(end-start))/10,
+                          p95ms:dt[Math.floor(dt.length*.95)],min:Math.min(...heights),max:Math.max(...heights),
+                          pose:campusProbe.current.pose}
+                })()
+                """);
+            var metrics=JsonSerializer.Deserialize<JsonElement>(sample);
+            var initial=JsonSerializer.Deserialize<JsonElement>(state);
+            results.Add(JsonSerializer.SerializeToElement(new {file,start=initial,movement=metrics}));
+            if (metrics.GetProperty("min").GetDouble()<1.48 || metrics.GetProperty("max").GetDouble()>1.88
+                || initial.GetProperty("glError").GetInt32()!=0)
+                throw new InvalidOperationException($"Walk failed at {file}: {state}, {sample}");
+        }
+        await core.ExecuteScriptAsync("document.body.classList.remove('clean')");
+    }
+}

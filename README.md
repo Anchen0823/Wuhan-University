@@ -1,6 +1,6 @@
 # 武汉大学 · 珞珈山三维校园
 
-**Windows 本地版**　[构建与使用](desktop/README.md) · [写实庭院的 Blender 源码](model/c4/README.md)
+**当前版本为 Windows 本地版**　[构建与使用](desktop/README.md) · [写实庭院的 Blender 源码](model/c4/README.md)
 
 在 Windows x64 上运行 `npm ci` 和 `npm run client`，然后双击 `客户端/武汉大学.exe`。校园底图、分区模型与贴图全部内嵌，可离线漫游。精细档用原始烘焙贴图。流畅档减少几何与反射开销。可收藏机位、复制视角码和保存无界面截图。代码与模型资源在仓库中维护，已编译的程序留在本机。
 
@@ -16,9 +16,9 @@
 
 [![20 舍白天的写实庭院，Blender Cycles 渲染](public/c4/daylight.webp)](https://anchen0823.github.io/Wuhan-University/#c4/walk)
 
-[打开首页](https://anchen0823.github.io/Wuhan-University/)就能在 20 舍和 19 舍之间行走。穿过东侧院门继续沿坡游览，滚轮拉远可看[楼群全貌](https://anchen0823.github.io/Wuhan-University/#c4)。[樱顶](https://anchen0823.github.io/Wuhan-University/#hill)、[星湖](https://anchen0823.github.io/Wuhan-University/#xinghu/walk)与[竹园操场](https://anchen0823.github.io/Wuhan-University/#zhuyuan)仍可直达。
+启动客户端即可在 20 舍和 19 舍之间行走。右侧链环「我的机位」提供八个步行起点。网页只保留早期快照，下文网页链接和离线渲染用于对照。穿过东侧院门继续沿坡游览，滚轮拉远可看[楼群全貌](https://anchen0823.github.io/Wuhan-University/#c4)。[樱顶](https://anchen0823.github.io/Wuhan-University/#hill)、[星湖](https://anchen0823.github.io/Wuhan-University/#xinghu/walk)与[竹园操场](https://anchen0823.github.io/Wuhan-University/#zhuyuan)仍可直达。
 
-庭院采用独立窗框、百叶、空调支架、车棚和两轮车网格。窗玻璃随观察角度反射环境，湿地反光沿铺装坡度变化。点「院内机位」可以对照新旧模型的离线渲染，再选一个机位进入实时场景。实拍未覆盖的墙面、车位、地面水迹与配景均为近似。拉远后、雪暮和写实资源不可用时沿用原校园模型。其他片区保留原建模精度。
+庭院采用独立窗框、百叶、空调支架、车棚和两轮车网格。窗玻璃随观察角度反射环境，湿地反光沿铺装坡度变化。点「院内机位」可以对照新旧模型的离线渲染，再选一个机位进入实时场景。实拍未覆盖的墙面、车位、地面水迹与配景均为近似。拉远后、雪暮和写实资源不可用时沿用原校园模型。竹园操场补充弧形看台、出入口、张拉篷和桁架。模型上的看台分色、道路高差和桥亭连接细节有估算。
 
 [![20 舍和楼间院落，原校园工程的 Cycles 渲染](renders/c4.jpg)](https://anchen0823.github.io/Wuhan-University/#c4)
 
@@ -28,7 +28,7 @@
 | --- | --- |
 | [![20 舍窗列、车棚和楼间通道](renders/c4-walk.jpg)](https://anchen0823.github.io/Wuhan-University/#c4/walk) | [![雪中的院门与坡道](renders/c4-detail-winter.jpg)](https://anchen0823.github.io/Wuhan-University/?season=winter#c4/detail) |
 
-路线长约 671 米，距离按模型平面计算。剖面由三角地形上 374 个采样点生成，纵向放大显示，高差相对 20 舍庭院。公开高程格网不能分辨单级台阶，路面、坡向变化点和台阶尺寸均有人工估计。这条路线用于查看模型。
+路线长约 672 米，距离按模型平面计算。剖面由三角地形上 376 个采样点生成，纵向放大显示，高差相对 20 舍庭院。公开高程格网不能分辨单级台阶，路面、坡向变化点和台阶尺寸均有人工估计。这条路线用于查看模型。
 
 ## 雪后从星湖走到星湖路
 
@@ -71,7 +71,8 @@
 
 | 操作 | 方法 |
 | --- | --- |
-| 平移、旋转 | **左键拖动平移**，**Shift + 左键拖动旋转**。右键留给浏览器。键盘用 `W A S D` 平移，`Q E` 旋转 |
+| 地面与特写 | 移动鼠标环顾，单击锁定指针，`Esc` 释放。`W A S D` 行走，按住 `Shift` 快走，`Q E` 转头。沿坡漫游中按行走键可接管，再点播放回到最近的路段 |
+| 俯瞰 | **左键拖动平移**，**Shift + 左键拖动旋转**。右键留给浏览器。键盘用 `W A S D` 平移，`Q E` 旋转 |
 | 20 舍庭院 | 按 `1` 至 `4` 换机位，按 `H` 隐藏或显示界面。手机可用左下摇杆。地面漫游时滚轮先调整视角宽度，继续拉远进入鸟瞰 |
 | 放大或拉远 | 指向想看的地方滚动滚轮，双击地面或屋顶可拉近。按 `+` 或 `-` 围绕视角中心缩放 |
 | 手机游览 | 单指旋转，双指平移或捏合缩放，双点拉近 |
