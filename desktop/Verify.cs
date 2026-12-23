@@ -84,6 +84,14 @@ sealed partial class CampusWindow
         await core.ExecuteScriptAsync("document.getElementById('reset').click();document.getElementById('angles').click()");
         await Expect("document.getElementById('newCourt').naturalWidth>0&&document.getElementById('oldCourt').naturalWidth>0");
         await Snapshot("compare");
+        await core.ExecuteScriptAsync("document.querySelectorAll('#shots button')[4].click()");
+        await Expect("document.getElementById('newCourt').currentSrc.includes('east.webp') && document.getElementById('newCourt').naturalWidth>0");
+        await Expect("document.getElementById('stand').getBoundingClientRect().bottom<=document.getElementById('courtPanel').getBoundingClientRect().bottom");
+        await Snapshot("east-preview");
+        await core.ExecuteScriptAsync("document.getElementById('stand').click()");
+        await Expect("window.campusProbe?.settled && campusProbe.free && Math.abs(campusProbe.support-1.68)<.015");
+        await Snapshot("east-walk");
+        await core.ExecuteScriptAsync("document.getElementById('angles').click()");
         await core.ExecuteScriptAsync("document.querySelectorAll('#shots button')[1].click();document.getElementById('stand').click()");
         await Expect("location.hash.includes('@')");
         await Snapshot("shelter");

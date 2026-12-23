@@ -5,7 +5,7 @@ const assets=__COURT_ASSETS__
 export function courtPanel(controls,choose,pause){
  const panel=$('courtPanel'),reveal=$('reveal'),wipe=$('wipe')
  const buttons=[...$('shots').children]
- const keys=['daylight','shelter','courtyard','windows']
+ const keys=['daylight','shelter','courtyard','windows','east']
  let current=0
  function preview(i){
   current=i
@@ -13,7 +13,9 @@ export function courtPanel(controls,choose,pause){
   reveal.classList.toggle('compare',i===0)
   $('newCourt').src=assets[keys[i]].url
   if(!i)$('oldCourt').src=assets.original.url
-  $('shotHint').textContent=i===0?'拖动对照同机位的两次离线渲染。':i===3?'离线特写，漫游时从窗下仰望。':'离线渲染，漫游光影略有不同。'
+  $('shotHint').textContent=i===0?'拖动对照同机位的两次离线渲染。':
+   i===3?'离线特写，漫游时从窗下仰望。':i===4?'从楼上俯看院角。漫游从车棚前的地面开始。':'离线渲染，漫游光影略有不同。'
+  $('stand').textContent=i===4?'到楼下看看':'进入此机位'
  }
  $('angles').onclick=()=>{
   pause()

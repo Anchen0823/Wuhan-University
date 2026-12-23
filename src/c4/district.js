@@ -76,8 +76,10 @@ export async function loadCourt(scene,renderer,lite,progress){
   return result
  }
  const floor=[]
+ let paving
  for(const part of meta.parts){
   const {position,color,light,indices}=decode(part)
+  if(part.m==='Ground'&&part.core)paving={position,indices}
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.BufferAttribute(position,3))
   g.setAttribute('pigment',new T.BufferAttribute(color,3,true))
@@ -142,5 +144,5 @@ export async function loadCourt(scene,renderer,lite,progress){
   }
   renderer.render(room,camera)
  }
- return {update,walker:walker(meta)}
+ return {update,walker:walker(meta,paving)}
 }

@@ -307,6 +307,10 @@ function arrive(index,instant,desired,custom,record,distance){
  offTrail=false
  trail.hide()
  mode=next;modified=!!custom
+ if(mode){
+  controls.cursorFree=false
+  controls.mouseReady=false
+ }
  show(index)
  if(follow){
   const manual=!!custom&&history.state?.offTrail
@@ -602,7 +606,7 @@ function bind(){
   if(controls.key(e)||e.repeat)return
   if(key==='h')document.body.classList.toggle('clean')
   else if(key==='escape'&&document.body.classList.contains('clean'))document.body.classList.remove('clean')
-  else if(controls.walk&&places[current].id==='c4'&&/^[1-4]$/.test(key))chooseAngle(Number(key)-1)
+  else if(controls.walk&&places[current].id==='c4'&&/^[1-5]$/.test(key))chooseAngle(Number(key)-1)
   else if(key==='arrowleft')move(-1)
   else if(key==='arrowright')move(1)
   else if(key==='home')fly(overview)

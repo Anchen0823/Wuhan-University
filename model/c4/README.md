@@ -17,8 +17,8 @@ npm run preview
 
 | 资源 | 本地精细档 | 本地流畅档 |
 | --- | ---: | ---: |
-| 客户端读取的庭院资源，含载入图 | 5,700,903 B | 1,015,348 B |
-| 全部庭院几何三角面，含植被实例 | 1,732,327 | 582,854 |
+| 客户端读取的庭院资源，含载入图 | 5,743,567 B | 1,059,591 B |
+| 全部庭院几何三角面，含植被实例 | 1,779,791 | 613,558 |
 | 地面反射 | 斜面镜像与局部探针 | 局部探针 |
 
 数值不计网页程序、可选对照图和后续校园下载。相机裁剪会减少实际绘制量。用 `?quality=lite` 或 `?quality=full` 复查两档。对照面板为离线渲染，实时画面会有差别。
@@ -42,14 +42,16 @@ npm run check:c4
 
 自定义工作目录时同步替换命令中的工程路径。材质缓存固定在 `output/c4-realism/assets/`，不会随临时目录变化。重新打包会更新 `public/c4/` 下的网页资源。`npm run build` 将渲染层输出到 `output/desktop/site/`。运行 `npm run client` 生成完整的 [Windows 客户端](../../desktop/README.md)。
 
+打包时会清除 Cycles 写入 JPEG 的文件路径、时间、场景与相机注释。精细档保留压缩图像数据，逐张核对解码像素。客户端构建还检查运行文件中是否残留私人目录与图片元数据。
+
 ## 接入方式
 
-- [architecture.py](architecture.py) 和 [landscape.py](landscape.py) 复用全校模型的构件和局部地形。[assemble.py](assemble.py) 读取 [views.json](../views.json) 的主相机。[look.py](look.py) 设置灯光、材质与植物。生成的工程内嵌 12 张贴图和 10 个相机。
+- [architecture.py](architecture.py) 和 [landscape.py](landscape.py) 复用全校模型的构件和局部地形。[court_fit.py](court_fit.py) 增加车棚压条和排水、院门围挡、检查井和管线。[assemble.py](assemble.py) 读取 [views.json](../views.json) 的主相机。[look.py](look.py) 设置灯光、材质与植物。工程内嵌 12 张贴图和 11 台相机。原有 10 台相机保留，第 11 台只用于「东侧院角」俯视对照。
 - [bake.py](bake.py) 由模型生成墙面、地面、湿润度、天空和反射探针。[export.py](export.py) 计算顶点光照可见性，打包局部网格、实例变换和地面高度。文件为 gzip 封装的二进制数据，浏览器自行解压。[pack-c4.mjs](../pack-c4.mjs) 生成两档几何，并将每档 6 张贴图打成一个文件。精细档保留原始 Cycles JPEG，流畅档使用缩小的 WebP。首屏并行取回该档几何和贴图，预览图库单独按需获取。
 - [frame.js](../../src/c4/frame.js) 根据 [frames.json](../../src/frames.json) 做坐标变换。[runtime.js](../../src/c4/runtime.js) 管理载入和远近切换。[district.js](../../src/c4/district.js) 只把核心网格移回主场景，同时隐藏对应原楼。视点距院中心约 147 米以内进入近景，超过约 167 米再退出，避免边界反复切换。
-- [walk.js](../../src/c4/walk.js) 使用烘焙网格的高程和障碍边界，东门接上 [route.js](../../src/route.js)。[check.mjs](check.mjs) 校验两档几何、视点和高程、资源摘要及发布副本。
+- [walk.js](../../src/c4/walk.js) 从精细档或流畅档的实际铺地三角面计算脚底高度，覆盖门前抬高的路面与检查井。东门接上 [route.js](../../src/route.js)。[check.mjs](check.mjs) 校验两档几何、视点和高程、资源摘要及发布副本。客户端按 5 进入车棚前的地面机位。
 
-建筑外侧、未拍到的门窗排列、地形和绿化为近似。庭院外的临时背景只用于院内视线，未作为全校的测量依据。未收录个人实拍照片。
+车棚、院门和临院窗列参考了不同季节的外观。紧固件、管路、地面修补、建筑外侧、未拍到的门窗和地形绿化为近似。南侧背景根据公开地图轮廓和院内视线估算，地图的楼层和高度字段有矛盾。庭院外的临时背景只用于院内视线，未作为全校的测量依据。未收录个人实拍照片。
 
 ## 材质来源
 

@@ -154,6 +154,9 @@ def grade_patch(x1,x2,y1,y2,d,offset,col):
             a,b,c,e=[pts[t] for t in (k,k+1,k+m+2,k+m+1)]
             shape([a,b,c,e],[(0,1,2),(2,3,0)],rng.choice(col))
 
+covers=((-27.4,-20.65,-13.594),(-14.72,7.73,-13.57),
+        (15.98,23.18,-13.92),(-14.71,6.352,-24.895))
+
 def cover(x1,x2,y):
     """Steel posts and translucent-looking blue-green roof lights."""
     span=x2-x1
@@ -182,6 +185,49 @@ def cover(x1,x2,y):
         x=x1+.54+k*1.07
         v=y+rng.uniform(-.313,.32)
         bicycle(x,v,ground(x,v)+.082,pi/2+rng.uniform(-.346,.33))
+
+def east_rack():
+    """Narrow glazed return beside the fence. Leave the central drive clear."""
+    x1,x2=27.49,29.49
+    y1,y2=-16.35,-11.63
+    top=ground(28.5,y1)+2.83
+    width=(x2-x1)/3
+    bay=(y2-y1)/6
+    with material('Metalwork'):
+        for i in range(4):
+            x=x1+i*width
+            box(x,(y1+y2)/2,top,.046,y2-y1+.054,.094,'34464f')
+            box(x,(y1+y2)/2,top+.052,.051,y2-y1+.083,.016,'435864')
+            if i==3:continue
+            for j in range(6):
+                with material('Showcase'):
+                    box(x+width/2,y1+(j+.5)*bay,top,width-.019,bay-.039,.029,
+                        ('73989f','76939e','83a2a5')[(i+j)%3])
+        for j in range(7):
+            y=y1+j*bay
+            box(28.49,y,top,2.065,.055,.098,'364a53')
+            box(28.49,y,top+.054,2.067,.04,.016,'4d6068')
+            if j%3:continue
+            for sign in (-1,1):
+                x=28.49+sign*.928
+                z=ground(x,y)+.075
+                box(x,y,(z+top)/2,.094,.101,top-z,'314049')
+                box(x,y,z+.053,.153,.164,.121,'47555a')
+                beam((x,y,top-.47),(x-sign*.426,y,top-.079),.066,'374749')
+        # The inner spine carries small weatherproof fittings and their rail.
+        box(29.213,-13.99,1.311,.086,4.77,.177,'52616a')
+        for j in range(6):
+            y=y1+(j+.5)*bay
+            box(29.141,y,1.326,.162,.436,.262,'ced2c9')
+            for k in (-1,1):
+                box(29.051,y+.087*k,1.345,.023,.094,.098,'485052')
+                box(29.042,y+.087*k,1.405,.043,.11,.018,'9baba6')
+    with material('SnowCap'):
+        box(28.49,-13.99,top+.088,2.068,4.807,.078,'eef2f4')
+    for j in range(4):
+        x=28.31
+        y=-15.82+j*1.099
+        bicycle(x,y,ground(x,y)+.085,.162-j*.075)
 
 def fence(x,a,b):
     with material('Metalwork'):
@@ -214,9 +260,9 @@ def courtyard():
             cyl(x,y,h,.348,.036,'5d6363',16)
             cyl(x,y,h+.022,.303,.018,'7b7f78',16)
             for j in range(-2,3):box(x,y+.069*j,h+.035,.428,.021,.011,'565b5a')
-    for x1,x2,y in [(-27.4,-20.65,-13.594),(-14.72,7.73,-13.57),(15.98,27.59,-13.92),
-                     (-14.71,6.352,-24.895)]:
+    for x1,x2,y in covers:
         cover(x1,x2,y)
+    east_rack()
     fence(29.72,-29.68,-21.05)
     fence(29.72,-16.386,-9.4)
     for s in (-1,1):
@@ -224,7 +270,11 @@ def courtyard():
         z=ground(29.72,y)+.056
         box(29.72,y,z+1.128,.46,.463,2.313,'7c8885')
         box(29.72,y,z+2.269,.547,.558,.106,'b5baba')
-        box(29.72,y+s*1.31,z+.983,.07,2.147,1.873,'3f6256')
+        if s>0:box(29.72,y+s*1.31,z+.983,.07,2.147,1.873,'3f6256')
+        else:
+            for i in range(9):
+                box(29.756,y+s*1.31,z+.24+.184*i,.027,2.147,.019,'81918d')
+            beam((29.776,y-.295,z+1.742),(29.776,y-2.31,z+2.041),.051,'82908e')
         for j in range(13):
             box(29.782,y+s*(.298+j*.166),z+.976,.038,.021,1.829,'71907f')
     for k in range(8):

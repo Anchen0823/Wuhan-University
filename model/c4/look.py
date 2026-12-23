@@ -120,11 +120,11 @@ def screen(g,roof=False):
     n=g.bump(g.noise(3.8,2,.4),.108,.014)
     g.put(g.b,{'Base Color':'cedbdc' if roof else 'e9f1f5','Roughness':haze,'Metallic':1.,'Normal':n})
     fr=g.n('Fresnel',{0:1.48,'Normal':n}).outputs[0]
-    fac=g.add(.103 if roof else .124,g.mul(fr,.768))
-    trans=g.n('BsdfTransparent',{0:'e3f1ee' if roof else 'dde7e9'})
+    fac=g.add(.046 if roof else .124,g.mul(fr,.65 if roof else .768))
+    trans=g.n('BsdfTransparent',{0:'d9edf7' if roof else 'dde7e9'})
     mixed=g.n('MixShader',{0:fac,1:trans.outputs[0],2:g.b.outputs[0]})
     if roof:
-        dusted=g.n('BsdfDiffuse',{0:'74847e','Roughness':.85})
+        dusted=g.n('BsdfDiffuse',{0:'8ba7b1','Roughness':.85})
         mixed=g.n('MixShader',{0:g.remap(dust,.28,.72,.021,.142),1:mixed.outputs[0],2:dusted.outputs[0]})
     g.put(g.out,{0:mixed.outputs[0]})
 def stain(g):
@@ -172,9 +172,6 @@ def setup(wet=1.):
             trans=g.n('BsdfTranslucent',{0:g.tint(g.col,1.34)})
             g.put(g.out,{0:g.n('MixShader',{0:.34,1:g.b.outputs[0],2:trans.outputs[0]}).outputs[0]})
         g.sort()
-    cam=S.objects['02 | Window study']
-    cam.location=(24.32,-10.516,9.75)
-    cam.rotation_euler=(Vector((29.4,-29.46,3.193))-cam.location).to_track_quat('-Z','Y').to_euler()
     S.objects['02 | Window study'].location=(26.68,-10.6,9.83)
     S.objects['02 | Window study'].rotation_euler=(Vector((29.6,-29.46,2.45))-S.objects['02 | Window study'].location).to_track_quat('-Z','Y').to_euler()
     S.world=bpy.data.worlds.new('Hubei · Sky study')
@@ -268,7 +265,7 @@ def render(opts):
             S.view_settings.look='AgX - Medium High Contrast'
             args.out=args.out.rstrip('sm')+'m'
         S.camera=next(o for o in S.objects if o.type=='CAMERA' and o.name.startswith(ix+' |'))
-        if ix=='02':S.render.resolution_x=round(args.width*.5625);S.render.resolution_y=args.width
+        if ix in ('02','11'):S.render.resolution_x=round(args.width*.5625);S.render.resolution_y=args.width
         else:S.render.resolution_x=args.width;S.render.resolution_y=round(args.width*9/16)
         S.render.filepath=str(here/'proofs'/f'{args.out}-{ix}.jpg')
         print('SHOT',S.camera.name,flush=True)

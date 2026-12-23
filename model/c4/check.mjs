@@ -6,6 +6,8 @@ import {createHash} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
 import {readCourt} from '../../src/c4/geometry.js'
 import {readMaps} from '../../src/c4/maps.js'
+import {cleanPlate} from './jpeg.mjs'
+import sharp from 'sharp'
 
 const root=new URL('../../',import.meta.url)
 const bytes=name=>readFile(new URL(name,root))
@@ -19,20 +21,27 @@ const u=(rx-x)*Math.cos(a)+(ry-y)*Math.sin(a)
 const v=(ry-y)*Math.cos(a)-(rx-x)*Math.sin(a)
 assert.ok(u>9&&u<15&&v> -21&&v< -16,'route must start inside the gate')
 const files=await readdir(new URL('public/c4/',root))
-const manifest=['arrival','original','daylight','windows','courtyard','shelter']
+const manifest=['arrival','original','daylight','windows','courtyard','shelter','east']
 const expected=manifest.map(k=>k+'.webp').concat('full.bin','lite.bin','maps.bin','maps-lite.bin').sort()
 assert.deepEqual(files.sort(),expected)
 assert.deepEqual((await readdir(new URL('output/desktop/site/c4/',root))).sort(),expected)
 const chunks=(await readdir(new URL('output/desktop/site/assets/',root))).filter(f=>f.endsWith('.js'))
 const build=(await Promise.all(['output/desktop/site/index.html',...chunks.map(k=>'output/desktop/site/assets/'+k)].map(bytes))).join('\n')
 const sizes={}
+async function checkMetadata(buffer){
+ const m=await sharp(buffer).metadata()
+ assert.ok(!m.exif&&!m.icc&&!m.iptc&&!m.xmp&&!m.comments?.length,'unexpected metadata in courtyard texture')
+}
 for(const file of files){
  const data=await bytes('public/c4/'+file)
  sizes[file]=data.length
  assert.ok(data.equals(await bytes('output/desktop/site/c4/'+file)),file+' mismatched in desktop bundle')
  const digest=createHash('sha256').update(data).digest('hex').slice(0,12)
  assert.ok(build.includes('c4/'+file+'?v='+digest),file+' stale reference')
- if(file.endsWith('.webp'))assert.equal(data.toString('ascii',8,12),'WEBP',file)
+ if(file.endsWith('.webp')){
+  assert.equal(data.toString('ascii',8,12),'WEBP',file)
+  await checkMetadata(data)
+ }
 }
 let reference
 for(const tier of ['full','lite']){
@@ -58,7 +67,8 @@ for(const tier of ['full','lite']){
  const bundle=await bytes('output/desktop/site/c4/'+maps)
  const plates=readMaps(bundle.buffer.slice(bundle.byteOffset,bundle.byteOffset+bundle.byteLength))
  for(const map of Object.values(plates)){
-  if(tier==='full')assert.deepEqual([...map.subarray(0,3)],[255,216,255])
+  await checkMetadata(map)
+  if(tier==='full')assert.ok(cleanPlate(map).equals(map),'non-image tags in a full-resolution texture')
   else assert.equal(Buffer.from(map).toString('ascii',8,12),'WEBP')
  }
  const names=[tier+'.bin','arrival.webp',maps]

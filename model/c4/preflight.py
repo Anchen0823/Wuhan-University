@@ -15,5 +15,5 @@ print('CAMERA',S.camera.name,list(S.camera.location),S.camera.data.lens,S.render
 print('PACKED',len([i for i in bpy.data.images if i.packed_file]),'IMAGES',len(bpy.data.images),'MATERIALS',len(bpy.data.materials),'CAMERAS',len(bpy.data.cameras))
 print('MESHES',len(bpy.data.meshes),'TRIANGLES',sum(len(m.loop_triangles) for m in bpy.data.meshes),'INC INSTANCES',sum(len(o.data.loop_triangles) for o in S.objects if o.type=='MESH'))
 assert len([i for i in bpy.data.images if i.packed_file]) == 12
-assert len(bpy.data.cameras) == 10
+assert len(bpy.data.cameras) == 11
 print('CHECK OK')

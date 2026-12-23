@@ -8,6 +8,7 @@ import sharp from 'sharp'
 import {MeshoptSimplifier as simplifier} from 'meshoptimizer'
 import {readCourt} from '../src/c4/geometry.js'
 import {plateNames} from '../src/c4/maps.js'
+import {cleanPlate} from './c4/jpeg.mjs'
 const input=process.env.WHU_C4_OUT?pathToFileURL(resolve(process.env.WHU_C4_OUT)+sep):new URL('../output/c4-realism/',import.meta.url)
 const output=new URL('../public/c4/',import.meta.url)
 await mkdir(output,{recursive:true})
@@ -109,8 +110,8 @@ async function encode(file,key,w,quality,tier='extra'){
   .resize({width:w,withoutEnlargement:true}).webp({quality,effort:5}).toBuffer()
  await save(key+'.webp',buf,tier)
 }
-// The full Windows build keeps the original Cycles bakes. Only the
-// low-power profile resizes and re-encodes those maps.
+// Preserve the Cycles JPEG image stream without camera or filesystem tags.
+// Only the low-power profile resizes and re-encodes the maps.
 const sizes={ground:[2048,82],north:[1536,83],south:[1536,80],probe:[896,76],sky:[1280,84],film:[768,71]}
 for(const tier of ['full','lite']){
  const header=Buffer.alloc(4+4*plateNames.length)
@@ -119,7 +120,12 @@ for(const tier of ['full','lite']){
  for(const [i,key] of plateNames.entries()){
   const source=await readFile(new URL('bakes/'+key+'.jpg',input))
   const [width,quality]=sizes[key]
-  const data=tier==='full'?source:await sharp(source).resize({width,withoutEnlargement:true}).webp({quality,effort:5}).toBuffer()
+  const data=tier==='full'?cleanPlate(source):await sharp(source).resize({width,withoutEnlargement:true}).webp({quality,effort:5}).toBuffer()
+  if(tier==='full'){
+   const pixels=jpeg=>sharp(jpeg,{ignoreIcc:true}).raw().toBuffer()
+   const [a,b]=await Promise.all([pixels(source),pixels(data)])
+   if(!a.equals(b))throw Error('Changed pixel data in '+key)
+  }
   header.writeUInt32LE(data.length,4+4*i)
   parts.push(data)
  }
@@ -127,7 +133,7 @@ for(const tier of ['full','lite']){
 }
 await encode('daylight.jpg','arrival',640,65,'both')
 await encode(new URL('../renders/c4-walk.jpg',import.meta.url),'original',1920,87)
-for(const [key,src] of Object.entries({daylight:'daylight',windows:'windows',shelter:'shelter',courtyard:'courtyard'})){
+for(const [key,src] of Object.entries({daylight:'daylight',windows:'windows',shelter:'shelter',courtyard:'courtyard',east:'east'})){
  await encode(src+'.jpg',key,1920,87)
 }
 console.log('On-demand bytes',totals)

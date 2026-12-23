@@ -1,7 +1,7 @@
 .arrival #boot{background:linear-gradient(#0b282b77,#062727d6),var(--arrival) center/cover,#122f31}
 #angles{height:31px;padding:0 12px;pointer-events:auto;font-size:12px;gap:7px;letter-spacing:.07em;border-color:#ffffff85}
 #angles svg{width:16px}
-#courtPanel{width:min(870px,95vw,120dvh);padding:23px 25px;border-radius:20px;scrollbar-width:thin}
+#courtPanel{width:min(870px,95vw,max(320px,calc(164dvh - 352px)));max-height:94dvh;padding:23px 25px;border-radius:20px;scrollbar-width:thin}
 #shots,.shotAction{display:flex;align-items:center;gap:8px}
 #shots{margin-bottom:16px}
 #shots button{font-size:14px;border-radius:18px;min-height:34px;padding:0 14px;color:#46625c}
@@ -27,7 +27,7 @@
 @media(pointer:coarse),(max-width:720px){
  .walking #pad{display:grid}
 }
-@media(max-width:820px){
+@media(max-width:820px),(max-height:660px){
  #angles{font-size:11px;gap:5px;padding:0 10px;height:29px}
  .walking #count{display:none}
  #courtPanel{padding:15px;border-radius:15px}

@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto'
 import {readMaps} from '../src/c4/maps.js'
 
 const root=fileURLToPath(new URL('../',import.meta.url))
-const dir=resolve(root,process.env.WHU_C4_OUT||'output/c4-realism','assets')
+const dir=resolve(root,'output/c4-realism','assets')
 const dest=join(root,'public/surfaces')
 await mkdir(dest,{recursive:true})
 const manifest=JSON.parse(await readFile(join(root,'model/c4/textures.json')))

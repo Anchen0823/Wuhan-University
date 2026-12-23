@@ -3,6 +3,7 @@ from math import sin,cos,hypot,pi,tau,sqrt,atan2,ceil
 from random import Random
 from mathutils import Vector
 import geom as G, modern as M, guoruan as U
+import court_fit
 from geom import material as mat,box,beam,shape,frame,placement,group,cyl,face,letter
 from modern import rect,positions,glass,limb
 from west_site import local_z as grade
@@ -253,6 +254,7 @@ def residence(num,cy,base,half):
                 rect(0,-.004,4.174,58.78,.017,'84908f')
                 with mat('Pipe'):
                     for x in (-28.88,-22.88,-8.13,6.6,21.29,28.89):
+                        if near:court_fit.pipes(x,top)
                         cyl(x,-.111,top/2+.05,.063,top+.164,'bfc6c2',14)
                         for j in range(7):
                             z=.469+pitch*j
@@ -338,7 +340,10 @@ def courtyard():
     U.courtyard()
     G.meshes.pop(('国软 C4 · 院门与车棚','Foliage'),None)
     G.meshes.pop(('国软 C4 · 院门与车棚','SnowCap'),None)
-    for x1,x2,y in [(-27.4,-20.65,-13.594),(-14.72,7.73,-13.57),(15.98,27.59,-13.92),(-14.71,6.352,-24.895)]:
+    court_fit.east_fence()
+    court_fit.apron()
+    for x1,x2,y in U.covers:
+        court_fit.canopy(x1,x2,y,wire)
         with mat('Aluminium'):
             z=grade(x1,y)+2.83
             span=x2-x1; n=round(span/1.4)
@@ -378,16 +383,19 @@ def courtyard():
         for sign in [1,-1]:
             def p(i):
                 k=i/18
-                return 27.84+sign*.16,-9.64-19.69*k,10.438-.645*sin(k*pi)+sign*.128
+                return 29.09+sign*.071-.891*k,-9.79-19.49*k,9.13-.69*sin(k*pi)+sign*.074
             wire([p(i) for i in range(19)],.011,'454644')
+            for i,y in [(0,-9.606),(18,-29.481)]:
+                x,v,z=p(i)
+                beam((x,v,z),(x,y,z),.042,'626665')
+                box(x,y,z,.128,.04,.136,'868884')
     # Light service covers and scattered curled leaves along the edges.
     with mat('Enamel'):
         for xx,yy in [(20.49,-21.19),(-5.13,-24.3)]:
             h=grade(xx,yy)+.137
-            for v in [-1,1]:
-                for i in range(14):
-                    t=i*pi/7
-                    cyl(xx+.263*cos(t),yy+.263*sin(t),h,.008,.011,'56564e',6)
+            for i in range(14):
+                t=i*pi/7
+                cyl(xx+.263*cos(t),yy+.263*sin(t),h,.008,.011,'56564e',6)
     with mat('Litter'):
         for i in range(460):
             x=r.uniform(-31,31)
@@ -398,7 +406,9 @@ def courtyard():
             a=(w*cos(t),w*sin(t));b=(-a[1]*.47,a[0]*.47)
             col=r.choice(['806042','8a6539','9d762a','968345','826537','826542','757938'])
             shape([(x-m*a[0]+n*b[0],y-m*a[1]+n*b[1],z+h*w) for m,n,h in [(1,0,.13),(.23,-1,.1),(0,0,0),(-.86,0,.17),(.09,1,.055)]],[(0,1,2),(1,3,2),(3,4,2),(4,0,2)],col)
-    for x,y,a in [(22.4,-27.91,1.32),(-24.42,-27.96,.26),(-24.81,-25.88,-.46),(28.13,-11.51,.19),(-16.09,-24.575,1.37)]:
+    for x,y,a in [(22.4,-27.91,1.32),(-24.42,-27.96,.26),(-24.81,-25.88,-.46),(28.13,-10.91,.19),(-16.09,-24.575,1.37)]:
+        bicycle(x,y,grade(x,y)+.085,a)
+    for x,y,a in [(23.21,-28.1,1.04),(24.12,-28.23,1.19),(26.15,-28.79,-.08)]:
         bicycle(x,y,grade(x,y)+.085,a)
     U.laboratory()
 def build():

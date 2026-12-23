@@ -25,11 +25,16 @@ sealed partial class CampusWindow
             (()=>{
                const canvas=document.querySelector('#stage canvas'), probe=window.campusProbe
                const pose=()=>probe.current.pose, start=pose()
-               const motion=(x,y)=>canvas.dispatchEvent(new MouseEvent('mousemove',
-                 {bubbles:true,buttons:0,movementX:x,movementY:y}))
-               motion(0,0);motion(185,95)
+               const motion=(x,y,buttons=0)=>canvas.dispatchEvent(new MouseEvent('mousemove',
+                 {bubbles:true,buttons,movementX:x,movementY:y}))
+               const unchanged=p=>p.every((v,i)=>v===pose()[i])
+               motion(0,0);motion(146,63,1);motion(121,41,2)
+               const ignoredDrag=unchanged(start)
+               motion(185,95)
                const end=pose()
-               window.checkLook=start.slice(0,3).every((v,i)=>v===end[i]) &&
+               dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',cancelable:true}))
+               motion(76,-32);motion(189,42)
+               window.checkLook=ignoredDrag && unchanged(end) && start.slice(0,3).every((v,i)=>v===end[i]) &&
                  Math.abs(end[3]-start[3])>1 && end[4]<start[4] && probe.support>1.45
                document.getElementById('reset').click()
             })()
@@ -62,6 +67,14 @@ sealed partial class CampusWindow
     {
         // Clean captures come from the actual single-file application.
         var views = new (string name, string code, bool walk)[] {
+            ("court", "?season=spring#c4/walk", false),
+            ("shelter", "?season=spring#c4/walk@-971.5,15.28,1155.76,-968,16.6,1169,53", false),
+            ("dorm-road", "?season=spring#west-road/route@26", false),
+            ("lab-road", "?season=spring#west-road/route@77", false),
+            ("teaching-road", "?season=spring#west-road/route@272", false),
+            ("third-road", "?season=spring#west-road/route@365", false),
+            ("rise", "?season=spring#west-road/route@425", false),
+            ("west-turn", "?season=spring#west-road/route@654", false),
             ("south", "?season=spring#zhuyuan/walk", false),
             ("grandstand", "?season=spring#zhuyuan/detail", false),
             ("trackside", "?season=spring#zhuyuan/walk@-383,14.854,1111,-367,17.7,1107,43", true),

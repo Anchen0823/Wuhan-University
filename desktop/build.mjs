@@ -15,6 +15,7 @@ const dotnet=(...args)=>execFileSync('dotnet',args,{env,stdio:'inherit',windowsH
 const work=resolve('output/desktop/publish')
 const out=resolve('客户端')
 const name='武汉大学.exe'
+await import('../model/check-public.mjs')
 await import('./icon.mjs')
 await build()
 await import('../model/c4/check.mjs')

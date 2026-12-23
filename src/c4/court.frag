@@ -66,7 +66,14 @@ void main(){
             float wet=smoothstep(.47,.965,damp);
             float grit=noise(pos.xy*42.)-.5;
             float detail=1.-smoothstep(2.,15.,dist);
-            c+=detail*(1.-.73*wet)*(.078*grit+.032*(noise(pos.xy*12.)-.5));
+            float aggregate=noise(pos.xy*14.8)+.41*noise(pos.xy*87.)-.705;
+            c+=detail*(1.-.73*wet)*(.077*grit+.041*aggregate);
+            vec2 patchUV=pos.xy-(pos.x>8.?vec2(26.85,-21.61):vec2(-7.7,-17.24));
+            float edge=length(patchUV)+.097*aggregate;
+            float repair=1.-smoothstep(1.082,1.143,edge);
+            c*=mix(vec3(1.),vec3(.90,.923,.848)+.084*grit,repair);
+            c+=.019*(1.-smoothstep(0.,.077,abs(edge-1.137)));
+            damp*=1.-.25*repair;
             if(damp>.02){
                 vec3 w=normalize(mix(n,vec3(0,0,1),.62)+vec3(grit,.5-noise(pos.yx*24.),0.)*(.046-.036*wet));
                 vec3 ref=reflect(v,w);
@@ -110,9 +117,11 @@ void main(){
         c=env*vec3(.83,.956,1.)+vec3(.016,.028,.032);
         alpha=.216+.638*glancing;
     }else if(kind==7){
-        vec3 env=courtyard(pos,r,1.7);
-        c=env*.48+paint*vec3(.085,.13,.145);
-        alpha=.32+.5*glancing;
+        float haze=noise(pos.xy*1.57)*.65+noise(pos.xy*9.6)*.35;
+        vec3 env=courtyard(pos,r,1.+haze);
+        c=env*vec3(.51,.598,.67)+paint*vec3(.133,.178,.21);
+        c+=.032*(noise(pos.xy*129.)-.5);
+        alpha=.142+.124*haze+.418*glancing;
     }else if(kind==8){
         c=paint*vec3(.149,.182,.21);
     }else if(kind==9){

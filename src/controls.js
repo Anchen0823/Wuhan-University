@@ -290,6 +290,9 @@ export class CampusControls{
     this.stop(false)
    }
   })
+  canvas.addEventListener('pointerenter',e=>{
+   if(e.pointerType==='mouse'&&this.walk&&!e.buttons)this.mouseReady=true
+  })
   canvas.addEventListener('pointerleave',()=>{this.mouseReady=false})
   canvas.addEventListener('mousemove',e=>{
    if(!this.walk||this.cursorFree||this.autoRotate||document.hidden||document.querySelector('dialog[open]'))return

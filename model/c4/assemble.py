@@ -37,6 +37,7 @@ camera('07 | Sun through glass',(20.41,-10.286,2.125),(10.23,-17.35,3.23),44)
 camera('08 | Bicycle court',(10.875,-18.81,2.28),(24.8,-14.68,3.28),45)
 camera('09 | Number 20',(-21.22,-16.753,1.813),(-16.68,-9.51,2.98),44)
 camera('10 | Window relief',(6.995,-15.84,5.5),(1.783,-9.74,5.83),32)
+camera('11 | East court',(27,-10.64,5.32),(29.43,-29.45,2.52),64)
 for ob in scene.objects:
     if ob.type=='MESH' and ob.active_material:
         key=ob.active_material.name

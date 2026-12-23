@@ -18,7 +18,8 @@ import {along,length,sample,nearest} from '../src/route.js'
 const data=path=>readFile(new URL('../'+path,import.meta.url))
 const json=async path=>JSON.parse(await data(path))
 const mesh=gunzipSync(await data('public/c4/full.bin'))
-const court=walker(readCourt(mesh.buffer.slice(mesh.byteOffset,mesh.byteOffset+mesh.byteLength)).meta)
+const {meta,decode}=readCourt(mesh.buffer.slice(mesh.byteOffset,mesh.byteOffset+mesh.byteLength))
+const court=walker(meta,decode(meta.parts.find(p=>p.core&&p.m==='Ground')))
 const frames=await json('src/frames.json'),route=await json('src/west-route.json')
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder})
 await MeshoptDecoder.ready
@@ -142,6 +143,14 @@ const way=id=>roads.find(row=>row[0]===id)[3]
 const crossing=[...way(122625902).slice().reverse(),frames.xinghu.slice(0,2),...way(1495928519).slice().reverse()]
 const checks=[
  ['residence to track',route],
+ ...[
+  ['east court',[[26.43,-16.79],[26.85,-21.61],[26.85,-26.61],[28.43,-26.61]]],
+  ['north apron',[[25,-17.34],[25,-10.81],[26.55,-10.81]]],
+  ['door strips',[[-17.87,-11.5],[-17.87,-19],[11.39,-19],[11.39,-27.42]]]
+ ].map(([label,line])=>[label,line.map(([x,y])=>{
+  const p=world(new T.Vector3(x,y,0))
+  return [p.x,-p.z]
+ })]),
  ['track entrance',[[-472.5,-1101.6],[-451,-1101.6]]],
  ['pavilion and both shores',crossing],
  ['west bank',[[-600.9,-1158.6],[-602.22,-1156.83]]],
@@ -186,8 +195,17 @@ assert.ok(!Number.isFinite(ground(-567.85,1158.15)),'pond must not be walkable')
  for(let i=0;i<30;i++)feet.move(eye,target,forward.clone().multiplyScalar(.226),.0625)
  assert.ok(eye.distanceTo(origin)<.86&&Number.isFinite(feet.sample(eye.x,eye.z)))
 }
-for(const [x,y] of [[11.39,-11.03],[20,-14.4],[-4,-25.1],[29,-24.1]]){
+for(const [x,y] of [[11.39,-11.03],[20,-14.4],[-4,-25.1],[29,-24.1],[28.5,-15],[26.29,-28.25]]){
  const p=world(new T.Vector3(x,y,0))
  assert.ok(!Number.isFinite(feet.sample(p.x,p.z)),'courtyard barriers')
+}
+for(let j=0;j<5;j++){
+ const [x,y,z]=court.pose(j,1.6)
+ const h=feet.sample(x,z)
+ assert.ok(Number.isFinite(h)&&y-h>1.48,'C4 viewpoint '+(j+1)+' has no clearance')
+}
+for(const [x,y,offset] of [[0,-19,.079],[-18,-20,.106],[11,-14,.106],[26,-17,.079]]){
+ const p=world(new T.Vector3(x,y,meta.grade[30+y][30+x]+offset))
+ assert.ok(Math.abs(court.ground(p.x,p.z)-p.y)<.012,'C4 mesh height '+[x,y])
 }
 console.log('Checked photo-to-walk easing, blocked water, shelter bounds and playback return')

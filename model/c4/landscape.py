@@ -151,6 +151,40 @@ def generate():
 def beyond():
     # Backdrop hedges within the study's limits. These distant silhouettes
     # close the short view behind the trees; their locations aren't surveyed.
+    # The south street is visible between the houses. This backdrop stays
+    # in the courtyard pass. Campus mode uses the original mapped footprint.
+    group('远景 · 南侧街口')
+    with mat('Bitumen'):
+        U.grade_patch(24,83,-55.6,-50.81,2,.082,('777a79','858480'))
+        U.grade_patch(40.9,46.86,-50.81,-43.56,1.8,.074,('858581',))
+        U.grade_patch(30,78,-60.72,-55.6,1.7,.075,('777777',))
+    for x in [43.18,47.39,49.94,52.68,55.72,62.92,66.32]:
+        U.sedan(x,-48.43,pi/2)
+    # A distant vertical screen follows the two northwestern edges of
+    # OSM 306407533. Only the visible silhouette and column rhythm are
+    # inferred. The conflicting storey and height tags are not a survey.
+    for a,b in [((29.27,-103.78),(42.46,-67.9)),((42.46,-67.9),(67.52,-69.04)),
+                ((67.52,-69.04),(97.49,-71.96))]:
+        dx=b[0]-a[0];dy=b[1]-a[1]
+        width=hypot(dx,dy)
+        with frame(*a,atan2(dy,dx)):
+            with mat('Back Plaster'):
+                box(width/2,-2.51,8.36,width,5,14.7,'a08e7d')
+                for j in range(8):
+                    box(width/2,.036,3.71+1.47*j,width,.062,.039,'70645b')
+                for j in range(round(width/1.8)):
+                    box(1.8*j,.053,9,.055,.045,12.56,'7b6a61')
+                for j in range(5):
+                    box(width/2,-1.11,16.52+4.1*j,width,2.23,1.32,'777a79')
+                for j in range(3):
+                    box(width*(j+.5)/3,.125,18.88,.71,.66,31.05,'b6ac9a')
+                box(width/2,.141,8.43,width,.44,.332,'afaa9c')
+                for j in range(round(width/.86)+1):
+                    box(.86*j,.111,23.52,.115,.287,17.78,'d3d5d4')
+            with mat('Glazing'):
+                box(width/2,-.25,23.55,width,.424,17.97,'385365')
+            with mat('Back Plaster'):
+                box(width/2,.303,32.553,width,.45,.247,'bebcb5')
     group('远景 · 边界植被')
     with mat('Back Plaster'):
         for j in range(12):
