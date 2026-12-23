@@ -1,3 +1,11 @@
+Campus surface data · CC0 1.0
+
+Derived from Poly Haven materials asphalt_02, concrete_floor_03,
+concrete_floor_worn_001, concrete_floor_worn_02, painted_plaster_wall and
+the kloofendal_48d_partly_cloudy_puresky environment.
+https://polyhaven.com/license
+Source URLs and checksums are in model/c4/textures.json.
+
 Three.js
 The MIT License
 

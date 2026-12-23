@@ -144,6 +144,7 @@ const checks=[
  ['residence to track',route],
  ['track entrance',[[-472.5,-1101.6],[-451,-1101.6]]],
  ['pavilion and both shores',crossing],
+ ['west bank',[[-600.9,-1158.6],[-602.22,-1156.83]]],
  ['cafe steps',[[-558.7,-1097.35],[-558.7,-1084.2]]],
  ['south bleachers',[[-411,-1203],[-411,-1191]]],
  ['grandstand stairs',[[-366.6,-1127.68],[-358,-1127.68]]],
@@ -176,6 +177,15 @@ for(const s of [0,17.8,125,345,372.4,542,649,length]){
  assert.ok(Math.abs(nearest(x,y)-s)<.005,'manual route recovery')
 }
 assert.ok(!Number.isFinite(ground(-567.85,1158.15)),'pond must not be walkable')
+{
+ feet.reset()
+ const eye=new T.Vector3(-600.9,17.7,1158.6),origin=eye.clone()
+ const forward=new T.Vector3(.8,0,-.596).normalize()
+ const target=eye.clone().addScaledVector(forward,16)
+ // A large, fast input must stop at the shore rather than crossing it.
+ for(let i=0;i<30;i++)feet.move(eye,target,forward.clone().multiplyScalar(.226),.0625)
+ assert.ok(eye.distanceTo(origin)<.86&&Number.isFinite(feet.sample(eye.x,eye.z)))
+}
 for(const [x,y] of [[11.39,-11.03],[20,-14.4],[-4,-25.1],[29,-24.1]]){
  const p=world(new T.Vector3(x,y,0))
  assert.ok(!Number.isFinite(feet.sample(p.x,p.z)),'courtyard barriers')

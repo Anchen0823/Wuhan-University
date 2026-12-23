@@ -1,36 +1,24 @@
 import * as T from 'three'
 import {season} from './xinghu.js'
+import {cloud,weathering,pit,pbrUniforms,detailed,detailUniforms,snowShader} from './surface-kit.js'
 
-// A horizon, a blue zenith and soft bands of high cloud, in linear colour.
-// The same analytic sky is visible in the curtain walls, so panning a camera
-// moves their highlights without an environment texture or extra render pass.
+// The model and its windows share the C4 sky. Its azimuth includes the
+// courtyard's rotation relative to the east, up, south world frame.
 const daylight=`
- float skyHash(vec2 p){
-  vec3 t=fract(p.xyx*vec3(.1031,.103,.0973));
-  t+=dot(t,t.yzx+33.33);
-  return fract((t.x+t.y)*t.z);
- }
- float skyNoise(vec2 p){
-  vec2 q=floor(p),f=fract(p);
-  f=f*f*(3.-2.*f);
-  return mix(mix(skyHash(q),skyHash(q+vec2(1.,0.)),f.x),
-             mix(skyHash(q+vec2(0.,1.)),skyHash(q+1.),f.x),f.y);
- }
+ uniform sampler2D hemisphere;
  vec3 skyColor(vec3 r){
-  float h=max(r.y,0.);
-  vec3 sky=mix(vec3(.735,.825,.846),vec3(.143,.406,.706),1.-exp(-3.35*h));
-  vec2 p=r.xz/vec2(h+.072)*1.75;
-  float vapor=.6*skyNoise(p)+.25*skyNoise(2.57*p)+.15*skyNoise(7.08*p);
-  sky=mix(sky,vec3(.985,.979,.926),.55*smoothstep(.52,.84,vapor)*smoothstep(0.,.21,h));
-  float sun=max(0.,dot(r,normalize(vec3(-.85,1.,.62))));
-  vec3 dusk=mix(vec3(.62,.67,.779),vec3(.177,.226,.361),1.-exp(-3.04*h));
-  dusk+=.052*(vapor-.56);
-  return mix(sky+vec3(.38,.327,.26)*pow(sun,15.),dusk,winter);
+  float h=clamp(r.y,0.,1.);
+  vec2 st=vec2(.5032787+atan(r.z,r.x)*.15915494,1.-asin(h)*.63661977);
+  vec3 clouds=textureLod(hemisphere,st,0.).rgb;
+  vec3 sky=mix(vec3(.587,.674,.751),clouds,smoothstep(-.08,.24,h));
+  vec3 dusk=mix(vec3(.635,.682,.793),vec3(.183,.236,.386),1.-exp(-3.63*h));
+  dusk*=.83+.41*dot(clouds,vec3(.24,.62,.14));
+  return mix(sky,dusk,winter);
  }
 `
 export function skyline(scene){
  const sky=new T.Mesh(new T.SphereGeometry(7600,32,16),new T.ShaderMaterial({
-  uniforms:{winter:season},
+  uniforms:{winter:season,hemisphere:cloud},
   vertexShader:`varying vec3 ray;
   void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:'uniform float winter;\n'+daylight+`
@@ -42,6 +30,7 @@ export function skyline(scene){
   depthWrite:false,side:T.BackSide
  }))
  sky.frustumCulled=false
+ sky.layers.enable(1)
  sky.renderOrder=100
  scene.add(sky)
  return sky
@@ -53,7 +42,7 @@ export function surface(mat,isTree=false){
  const glass=mat.name==='Glazing'
  const key=mat.name
  const snow=isTree||['Paint','Stone','Tile','Cladding','Granite','Track','Foliage','Fabric','Timber','Metalwork','Relief','Terrace','Tread','Deck'].includes(key)
- const coat=isTree||key==='Foliage'?'.88':key==='Relief'||key==='Track'?'1.033':'.965'
+ const coat=isTree||key==='Foliage'?'.91':key==='Track'?'.971':key==='Relief'?'.908':'.828'
  const wet=key==='Paving'||key==='Bitumen'
  const lamp={LampStrip:2.1,Lantern:5.3,SignLit:1.9,WindowLight:.87,Lettering_fff9ea:1.52}[key]
  if(key==='Showcase'){
@@ -61,8 +50,9 @@ export function surface(mat,isTree=false){
   mat.opacity=.272
   mat.depthWrite=false
  }
- const grain=mat.name==='Track'?'.175':mat.name==='Granite'?'.145':'.09'
- const code=lake?
+ const detail=detailed(key)
+ const grain='.09'
+ const code=detail?'':lake?
  `vec2 p=pos.xz;
   float ripple=sin(.38*p.y+sin(.12*p.x))*cos(.077*p.x+.34*p.y)+.44*sin(1.41*p.y+.27*p.x);
   diffuseColor.rgb*=.98+.05*ripple+.13*sin(p.y*.009+sin(p.x*.013));
@@ -73,10 +63,13 @@ export function surface(mat,isTree=false){
  `float cover=1.-smoothstep(.075,.35,length(fwidth(pos)));
   diffuseColor.rgb*=1.+cover*(${grain}*(noise3(pos*17.)-.5)+.065*(noise3(pos*4.)-.5))+.035*(noise3(pos*.73)-.5);`
  // Reuse a compiled program for materials with identical shader additions.
- const variant=[isTree,lake,glass,snow&&coat,wet,lamp,grain].join('/')
+ const variant=[isTree,lake,glass,snow&&coat,wet,lamp,detail,key==='Track'].join('/')
  mat.customProgramCacheKey=()=>variant
  mat.onBeforeCompile=shader=>{
   shader.uniforms.winter=season
+  shader.uniforms.patina=weathering
+  if(detail)detailUniforms(shader,key)
+  if(glass)shader.uniforms.hemisphere=cloud
   shader.vertexShader='varying vec3 pos;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
    vec4 w=vec4(transformed,1.);
    #ifdef USE_INSTANCING
@@ -84,6 +77,8 @@ export function surface(mat,isTree=false){
    #endif
    pos=(modelMatrix*w).xyz;`)
   shader.fragmentShader=`uniform float winter;
+  uniform sampler2D patina;
+  ${detail?pbrUniforms:''}
   varying vec3 pos;
   float hashp(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
   float noise3(vec3 p){
@@ -93,19 +88,21 @@ export function surface(mat,isTree=false){
     mix(mix(hashp(a+z),hashp(a+z+x),f.x),mix(hashp(a+z+y),hashp(a+1.),f.x),f.y),f.z);
   }
   `+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+code)
-  if(snow)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
+  if(detail||snow)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
-   if(winter>.01){
-    float up=inverseTransformDirection(normal,viewMatrix).y;
-    float depth=up+.49*noise3(pos*2.83);
-    float cover=smoothstep(${coat},${coat}+.194,depth);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.824,.858,.913),cover*winter*.968);
-    roughnessFactor=mix(roughnessFactor,.88,cover*winter);
-   }`)
+   ${detail?pit:''}
+   ${key==='Track'?`
+     // The pitch is a mown surface, the surrounding track is granular.
+     float grass=smoothstep(.006,.068,diffuseColor.g-max(diffuseColor.r,diffuseColor.b));
+     vec2 blades=flatCoord*vec2(3.7,.83);
+     float nap=texture2D(patina,blades).g-.5;
+     diffuseColor.rgb*=mix(vec3(.91,.87,.87),vec3(.774,.866,.804)*(.99+.75*nap),grass);
+    `:''}
+   ${snow?snowShader(coat):''}`)
   if(wet)shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
-   roughnessFactor=mix(roughnessFactor,.24+.137*noise3(pos*6.9),winter);
-   diffuseColor.rgb*=1.-.32*winter;`)
+   roughnessFactor=mix(roughnessFactor,.28,winter);
+   diffuseColor.rgb*=1.-.31*winter;`)
   if(lamp)shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
    totalEmissiveRadiance+=diffuseColor.rgb*mix(.05,${lamp},winter)

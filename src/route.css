@@ -7,7 +7,7 @@
 .routeBar button{min-height:32px;min-width:31px}
 #routePlay{border-radius:50%;background:var(--ivory);color:var(--pine)}
 #routeSpeed{margin-left:auto;font-variant-numeric:tabular-nums;font-size:12px}
-#routeGrade{color:var(--gold);font-size:12px;font-variant-numeric:tabular-nums}
+#routeGrade{color:var(--gold);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .routeGraph{position:relative;margin:8px 4px 6px;height:39px;border-bottom:1px solid #efffec60}
 .routeGraph svg{position:absolute;width:100%;height:100%;overflow:visible}
 #routeLine{fill:none;stroke:#ffda98;stroke-width:1.7;vector-effect:non-scaling-stroke}

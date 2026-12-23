@@ -58,6 +58,7 @@ export function pondReflection(mesh,scene,renderer,mobile){
  const mirror=new Reflector(geometry,{textureWidth:mobile?544:1008,textureHeight:mobile?544:680,
   multisample:0,clipBias:.0004,shader})
  mirror.rotation.x=-Math.PI/2
+ mirror.camera.layers.set(1)
  mirror.position.copy(center)
  mirror.material.uniforms.winter=season
  if(!renderer.extensions.has('EXT_color_buffer_float'))mirror.getRenderTarget().texture.type=T.UnsignedByteType
@@ -65,7 +66,7 @@ export function pondReflection(mesh,scene,renderer,mobile){
  scene.add(mirror)
  return camera=>{
   // Avoid the second scene pass in the campus overview and other districts.
-  mirror.visible=camera.position.y>center.y+.016&&camera.position.distanceTo(center)<245
+  mirror.visible=camera.position.y>center.y+.016&&camera.position.distanceTo(center)<156
   mesh.visible=!mirror.visible
  }
 }

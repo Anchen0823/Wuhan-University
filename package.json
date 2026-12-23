@@ -6,6 +6,7 @@
     "dev": "vite",
     "pack": "node model/pack.mjs",
     "pack:c4": "node model/pack-c4.mjs",
+    "pack:surfaces": "node model/surfaces.mjs",
     "check:c4": "node model/c4/check.mjs",
     "check:walk": "node model/walk-check.mjs",
     "build": "vite build",

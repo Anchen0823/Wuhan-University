@@ -11,12 +11,15 @@ import {locations as places,tourSize,indexOf,placeAt,atPoint} from './directory.
 import {paintField} from './field.js'
 
 import {surface,skyline} from './light.js'
+import {loadSurfaces} from './surface-kit.js'
+import {visibility} from './draw-distance.js'
+import {forest} from './arbor.js'
 import {season,lakeside,pondReflection,accents} from './xinghu.js'
 import {courtyard} from './c4/frame.js'
 import {createDistrict} from './c4/runtime.js'
 import {courtPanel} from './c4/panel.js'
 let district,campus,baseReady=false,action=0,waiting=false,probe
-let effect,reflect,illuminate,stream,trail,walker,heading=0,tilt=0,offTrail=false
+let effect,reflect,illuminate,stream,trail,walker,range,heading=0,tilt=0,offTrail=false
 const snowCaps=[]
 function follow(distance,travel=false){
  return along(distance,camera.aspect,(x,z)=>walker.sample(x,z,false),heading,tilt,travel&&!reduce)
@@ -32,6 +35,7 @@ function correctEye(){
  controls.sync()
 }
 function draw(){
+ if(probe)renderer.info.reset()
  controls.setWalk(!tween&&mode?walker:null)
  correctEye()
  const inside=district.render(camera,!!season.value,baseReady,!!effect,!!tween,mode==='route')
@@ -41,10 +45,11 @@ function draw(){
   controls.stick.set(0,0)
  }
  if(!inside){
+  range.update(camera.position,walking&&camera.position.y<70)
   dome.position.copy(camera.position)
   reflect?.(camera)
   illuminate?.(camera,controls.target)
-  if(effect)effect.render(camera.position.distanceTo(controls.target))
+  if(effect)effect.render(walking?16:camera.position.distanceTo(controls.target))
   else renderer.render(scene,camera)
  }
  probe?.submit()
@@ -102,12 +107,12 @@ function setLighting(){
  const toggle=$('season')
  toggle.setAttribute('aria-pressed',String(winter))
  toggle.title=toggle.ariaLabel='切换到'+(winter?'春日':'雪暮')+' (T)'
- fill.intensity=winter?1.23:1.72
+ fill.intensity=winter?1.37:1.31
  fill.color.setHex(winter?0xbbcff2:0xf6f8ff)
  fill.groundColor.setHex(winter?0x9aa9c4:0xc9d3df)
- sun.intensity=winter ? .51 : 2.47
- sky.intensity=winter ? .38 : .66
- scene.fog.color.setHex(winter?0xa7b9ce:0xd3e3e4)
+ sun.intensity=winter ? .46 : 2.89
+ sky.intensity=winter ? .28 : .54
+ scene.fog.color.setHex(winter?0xb6c2d1:0xc4d7e4)
  for(const o of snowCaps)o.visible=winter
  renderer.shadowMap.needsUpdate=true
  dirty=true
@@ -462,27 +467,6 @@ function frame(now){
   dirty=false
  }
 }
-// Use one instanced draw per prototype per district. Cull whole districts outside the view.
-function plant(prototypes,rows){
- const batches=new Map()
- for(const [i,[x,y,z,h,k,v]] of rows.entries()){
-  const id='Grove_'+k+'_'+v,cell=Math.floor((x+1600)/880)+8*Math.floor((y+1600)/880)
-  if(!prototypes.has(id))continue
-  const key=id+'-'+cell
-  if(!batches.has(key))batches.set(key,{id,matrices:[]})
-  const m=new T.Matrix4().makeRotationY(i*2.39996)
-  m.scale(new T.Vector3(h,h,h));m.setPosition(x,z,-y)
-  batches.get(key).matrices.push(m.multiply(prototypes.get(id).matrixWorld))
- }
- for(const {id,matrices} of batches.values()){
-  const {geometry,material}=prototypes.get(id)
-  const mesh=new T.InstancedMesh(geometry,material,matrices.length)
-  matrices.forEach((m,i)=>mesh.setMatrixAt(i,m))
-  mesh.computeBoundingSphere()
-  mesh.castShadow=mesh.receiveShadow=true
-  scene.add(mesh)
- }
-}
 function focusPoint(hit){
  if(!hit)return
  const target=hit.point
@@ -642,7 +626,16 @@ function bind(){
 }
 async function setup(){
  renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+ const shaderErrors=[]
+ if(window.__WHU_VERIFY__){
+  renderer.info.autoReset=false
+  renderer.debug.onShaderError=(gl,program,v,f)=>{
+   shaderErrors.push([gl.getProgramInfoLog(program),gl.getShaderInfoLog(v),gl.getShaderInfoLog(f)])
+  }
+ }
  district=createDistrict(scene,renderer,()=>{dirty=true},notice)
+ range=visibility(scene,district.lite)
+ const plant=forest(scene,range,district.lite)
  $('stage').appendChild(renderer.domElement)
  resize()
  renderer.shadowMap.enabled=true
@@ -683,6 +676,7 @@ async function setup(){
     if(m.name==='Tile'){m.roughness=.53}
     if(m.name==='Lake'){m.roughness=.45}
     district.register(o)
+    range.add(o)
     batch.push(o)
    })
    scene.add(glb.scene)
@@ -696,11 +690,12 @@ async function setup(){
  const first=places[Math.max(0,indexOf(firstPath.split('/')[0]))]
  let booting
  campus=(place,report=()=>{})=>{
-  if(!booting)booting=stream.boot(place,report,ready).then(()=>{
+   if(!booting)booting=Promise.all([stream.boot(place,report,ready),loadSurfaces(renderer,district.lite)]).then(()=>{
    index=spatialIndex(pickable,camera)
    index.trunks(plantings)
    if(controls)controls.index=index
    illuminate=accents(scene,district.lite||low())
+   range.lights()
    baseReady=true
    dirty=true
    document.body.dataset.campus='ready'
@@ -780,11 +775,11 @@ async function setup(){
  if(window.__WHU_VERIFY__){
   const samples=[]
   probe=window.campusProbe={
-   samples,
+   samples,shaderErrors,
    submit(){
     if(!this.recording)return
     const {x,y,z}=camera.position
-    samples.push([performance.now(),y-walker.sample(x,z,false)])
+    samples.push([performance.now(),y-walker.sample(x,z,false),renderer.info.render.triangles,renderer.info.render.calls])
    },
    get settled(){return ready&&!tween&&!waiting&&!dirty&&!trail.running&&$('loadingArea').hidden},
    get current(){return {id:places[current].id,mode,pose:pose(),offTrail,code:currentView().split('#')[1]}},

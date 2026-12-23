@@ -90,23 +90,29 @@ sealed partial class CampusWindow
                 (()=>{
                   const p=window.campusProbe
                   const gl=document.querySelector('canvas').getContext('webgl2')
-                  return {pose:p.current.pose,above:p.support,free:p.free,season:document.body.dataset.season,
+                  return {pose:p.current.pose,above:p.support,free:p.free,season:document.body.dataset.season,shaderErrors:p.shaderErrors,
                           glError:gl.getError(),quality:document.body.dataset.quality}
                 })()
                 """);
+            var gpuCheck=JsonSerializer.Deserialize<JsonElement>(state);
+            if(gpuCheck.GetProperty("glError").GetInt32()!=0 || gpuCheck.GetProperty("shaderErrors").GetArrayLength()>0)
+                throw new InvalidOperationException($"WebGL error at {file}: {state}");
             if (!walk)
             {
                 results.Add(JsonSerializer.SerializeToElement(new {file, start=JsonSerializer.Deserialize<JsonElement>(state)}));
                 continue;
             }
-            await core.ExecuteScriptAsync("""
+            // The camera on the west bank looks directly at a balustrade.
+            // Strafe along it so the test keeps moving throughout the sample.
+            await core.ExecuteScriptAsync($$"""
                 (()=>{
                   const p=window.campusProbe
+                  const key={{(name=="lake"?"'a'":"'w'")}}
                   p.samples.length=0
                   p.start=performance.now(); p.recording=true
-                  dispatchEvent(new KeyboardEvent('keydown',{key:'w'}))
+                  dispatchEvent(new KeyboardEvent('keydown',{key}))
                   setTimeout(()=>{
-                    dispatchEvent(new KeyboardEvent('keyup',{key:'w'}))
+                    dispatchEvent(new KeyboardEvent('keyup',{key}))
                     p.recording=false; p.end=performance.now()
                   },1400)
                 })()
@@ -119,14 +125,18 @@ sealed partial class CampusWindow
                   const dt=s.slice(1).map((p,i)=>p[0]-s[i][0]).sort((a,b)=>a-b)
                   return {frames:s.length,seconds:(end-start)/1000,submittedHz:Math.round(s.length*10000/(end-start))/10,
                           p95ms:dt[Math.floor(dt.length*.95)],min:Math.min(...heights),max:Math.max(...heights),
+                          triangles:s[Math.floor(s.length/2)][2],calls:s[Math.floor(s.length/2)][3],
                           pose:campusProbe.current.pose}
                 })()
                 """);
             var metrics=JsonSerializer.Deserialize<JsonElement>(sample);
             var initial=JsonSerializer.Deserialize<JsonElement>(state);
             results.Add(JsonSerializer.SerializeToElement(new {file,start=initial,movement=metrics}));
+            var original=initial.GetProperty("pose");
+            var position=metrics.GetProperty("pose");
+            double dx=position[0].GetDouble()-original[0].GetDouble(),dz=position[2].GetDouble()-original[2].GetDouble();
             if (metrics.GetProperty("min").GetDouble()<1.48 || metrics.GetProperty("max").GetDouble()>1.88
-                || initial.GetProperty("glError").GetInt32()!=0)
+                || dx*dx+dz*dz<1.3*1.3 || initial.GetProperty("glError").GetInt32()!=0)
                 throw new InvalidOperationException($"Walk failed at {file}: {state}, {sample}");
         }
         await core.ExecuteScriptAsync("document.body.classList.remove('clean')");

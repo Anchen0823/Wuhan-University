@@ -80,7 +80,7 @@ export function routePanel({seek,close}){
   const delta=sample(distance)[2]-h[0]
   const grade=sample(distance+4)[2]-sample(distance-4)[2]
   const slope=grade>.13?'上坡':grade<-.13?'下坡':'平缓'
-  $('routeLabel').textContent=manual?'自由行走 · '+name:name
+  $('routeLabel').textContent=manual?'自由行走':name
   $('routeDist').textContent=Math.round(distance)+' / '+Math.round(length)+' m'
   const offset=Math.abs(delta)<.05?0:delta
   $('routeGrade').textContent=manual?'播放回到路线':slope+' · '+(offset>0?'+':'')+offset.toFixed(1)+' m'
