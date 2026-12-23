@@ -1,7 +1,7 @@
 import * as T from 'three'
 
-// Layer 0 is the player, 1 is the reflected lake. Only disable layers,
-// keeping the geometry available for collision queries and map returns.
+// Layers: 0 for the player, 1 for the lake and 2 for the wet street.
+// Keep geometry available for collision queries and map returns.
 const centre=new T.Vector3(-577,16,1148)
 export function visibility(scene,lite){
  const chunks=[]
@@ -13,8 +13,12 @@ export function visibility(scene,lite){
   if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox()
   const box=(mesh.isInstancedMesh?mesh.boundingBox:mesh.geometry.boundingBox).clone().applyMatrix4(mesh.matrixWorld)
   const dist=box.distanceToPoint(centre)
+  const street=mesh.name.startsWith('星湖路')
+  const crowns=mesh.isInstancedMesh&&box.min.x< -486&&box.max.x> -643&&box.min.z<1121&&box.max.z>1066
+  if((street||crowns)&&type!=='Bitumen'&&type!=='Paving'&&type!=='Marking'&&type!=='Drain')mesh.layers.enable(2)
   const detail=type==='Foliage'||type==='Metalwork'||type==='Timber'||type==='Paint'||type==='SnowCap'
-  if(!local&&dist<(detail?119:188)&&!mesh.name.includes('停车场'))mesh.layers.enable(1)
+  const skyline=!street||type==='Cladding'||type==='SignLit'||type==='WindowLight'||type.startsWith('Lettering')
+  if(!local&&skyline&&dist<(detail?119:188)&&!mesh.name.includes('停车'))mesh.layers.enable(1)
   if(!range)range=detail?222:449
   if(box.max.y>37)range=Math.max(range,594)
   if(type==='Relief'||type==='Lake')return
@@ -22,7 +26,7 @@ export function visibility(scene,lite){
   was=undefined
  }
  function lights(){
-  scene.traverse(o=>{if(o.isLight||o.isPoints)o.layers.enable(1)})
+  scene.traverse(o=>{if(o.isLight||o.isPoints){o.layers.enable(1);o.layers.enable(2)}})
  }
  function update(eye,onFoot){
   if(onFoot===was&&last.distanceToSquared(eye)<4)return

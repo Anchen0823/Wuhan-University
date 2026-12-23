@@ -7,7 +7,7 @@ const key=(x,z)=>x+z*4096
 const radius=.215
 const empty=[]
 const floors=new Set(['Paving','Stone','Bitumen','Granite','Track','Tread','Deck','Terrace','FootSlab'])
-const solids=new Set([...floors,'Metalwork','Timber','Paint','Cladding','Showcase','Glazing','Glass','Brick','CarPaint'])
+const solids=new Set([...floors,'Metalwork','Timber','Paint','Cladding','Showcase','Glazing','Glass','Brick','CarPaint','Terracotta'])
 const buildings=/^(信息学部|星湖|竹园|西区|国软|测绘遥感|计算机学院|卓尔体育馆|振华楼|雷军科技楼)/
 
 function store(table,item,x1,z1,x2,z2,margin=0){

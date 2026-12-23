@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {rainUniforms,rainInputs,puddles} from './rain.js'
 import {season} from './xinghu.js'
 import {cloud,weathering,pit,pbrUniforms,detailed,atGrade,detailUniforms,snowShader} from './surface-kit.js'
 
@@ -31,6 +32,7 @@ export function skyline(scene){
  }))
  sky.frustumCulled=false
  sky.layers.enable(1)
+ sky.layers.enable(2)
  sky.renderOrder=100
  scene.add(sky)
  return sky
@@ -70,6 +72,7 @@ export function surface(mat,isTree=false){
   shader.uniforms.winter=season
   shader.uniforms.patina=weathering
   if(detail)detailUniforms(shader,key)
+  if(wet)Object.assign(shader.uniforms,rainUniforms)
   if(glass)shader.uniforms.hemisphere=cloud
   shader.vertexShader='varying vec3 pos;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
    vec4 w=vec4(transformed,1.);
@@ -81,6 +84,7 @@ export function surface(mat,isTree=false){
   uniform sampler2D patina;
   ${detail?pbrUniforms:''}
   ${grade?'uniform sampler2D groundCover;':''}
+  ${wet?rainInputs:''}
   varying vec3 pos;
   float hashp(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
   float noise3(vec3 p){
@@ -111,6 +115,7 @@ export function surface(mat,isTree=false){
    #include <roughnessmap_fragment>
    roughnessFactor=mix(roughnessFactor,.28,winter);
    diffuseColor.rgb*=1.-.31*winter;`)
+   .replace('#include <opaque_fragment>',puddles+'\n#include <opaque_fragment>')
   if(lamp)shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
    ${key==='LampStrip'?'diffuseColor.rgb=mix(vec3(.36,.345,.31),diffuseColor.rgb,winter);':''}

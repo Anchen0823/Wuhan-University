@@ -59,13 +59,13 @@ function shoots(species,lite,r){
 export function understorey(scene,range,lite,atlas,ground){
  const r=prng(105894),batches=new Map()
  const plants=[0,1,2].map(i=>shoots(i,lite,r))
- function plant(x,y,kind,h,spread=h){
+ function plant(x,y,kind,h,spread=h,offset=0){
   const z=ground(x,-y)
   const key=kind+'/'+Math.floor(x/83)+'/'+Math.floor(y/83)
   if(!batches.has(key))batches.set(key,{kind,matrices:[]})
   const m=new T.Matrix4().makeRotationY(r(0,turn))
   m.scale(V(spread,h,spread*r(.72,1.14)))
-  m.setPosition(x,z-.034,-y)
+  m.setPosition(x,z+offset-.034,-y)
   batches.get(key).matrices.push(m)
  }
  function strip(x1,y1,x2,y2,height,width,kind){
@@ -119,6 +119,9 @@ export function understorey(scene,range,lite,atlas,ground){
   strip(x,-1106.17,u,-1106.21,.744,.89,0)
   if(x> -675)strip(x,-1096.38,u,-1096.39,.63,.86,1)
   cover(x,-1107.3,u,-1105.35,151)
+ }
+ for(let i=0;i<34;i++){
+  plant(-562.75+i*.226,-1079.96+r(-.201,.18),i%3?1:0,r(.711,1.34),r(.93,1.32),1.221)
  }
  for(const {kind,matrices} of batches.values()){
   const mesh=new T.InstancedMesh(plants[kind],atlas,matrices.length)

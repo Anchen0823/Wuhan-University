@@ -59,6 +59,12 @@ def shape(points,faces,color):
     polys.extend(tuple(i+n for i in face) for face in faces)
     colors.extend([color]*len(faces) if isinstance(color,str) else color)
 
+def sheet(points,faces,color):
+    # Blender's mesh validator removes duplicate loops sharing vertex IDs,
+    # even with opposite winding. Keep independent normals on the two skins.
+    shape(points,faces,color)
+    shape(points,[f[::-1] for f in faces],color)
+
 def face(points,color):
     shape(points,[range(len(points))],color)
 
@@ -165,6 +171,8 @@ def realize():
         mesh.update()
         if name.startswith('竹园操场') and slot=='Fabric':
             # The tension membrane is continuous between eave and head ring.
+            mesh.polygons.foreach_set('use_smooth',np.ones(len(faces),dtype=bool))
+        if slot=='SnowCap' and name.startswith('星湖路'):
             mesh.polygons.foreach_set('use_smooth',np.ones(len(faces),dtype=bool))
         attr=mesh.color_attributes.new(name='Pigment',type='BYTE_COLOR',domain='CORNER')
         values=np.array([rgb(c) for c in clrs],dtype='f').repeat([len(f) for f in faces],axis=0)

@@ -11,6 +11,8 @@ from modern import oval,limb,bicycle,student,positions,rect,tile,roof_plant
 from star_detail import offset,ribbon,turn
 from starpark import lamp,shrub
 import layout as L
+import cafe_craft as cafe_fit
+import street_props as props
 
 r=Random(242526)
 white='fff9ea'
@@ -90,6 +92,7 @@ def shop(w,name,col,awning=False,cafe=False):
         for k in [-1,1]:
             box(k*(w*.5-.11),-.065,1.617,.213,.614,3.28,'8b7869')
             box(k*.119,-.264,1.38,.036,.043,.722,'d4c8b0')
+    cafe_fit.counter(w,cafe)
     sign(name,w-.104,col)
     if awning:
         with material('Fabric'):
@@ -103,14 +106,12 @@ def shop(w,name,col,awning=False,cafe=False):
     if cafe:
         # Rust-red return, illuminated fascia and a circular blue blade sign.
         x=.5*w-1.36
-        box(x,-.234,1.602,2.596,.53,3.201,'8f5541')
-        for j in range(29):
-            rect(x,-.505,j*.106,2.587,.011,'c58a69')
-            for i in range(8):rect(x+(i-3.72+.5*(j%2))*.319,-.508,j*.106,.012,.106,'b88069')
-        rect(x-.215,-.526,.295,1.782,2.519,'253f62')
-        letter('LUCK IN HAND',x-.215,-.548,2.40,.223,'c8d3e2')
-        letter('星 湖 路',x-.215,-.55,.561,.129,'bac6d8')
-        with frame(x-.215,-.565):
+        cafe_fit.brick_return(x)
+        rect(x-.188,-.577,.283,1.891,2.592,'203857')
+        letter('LUCK IN HAND',x-.188,-.591,2.529,.239,'bccddd')
+        letter('这一杯',x+.328,-.592,2.146,.109,'bac6d8')
+        letter('幸运在握',x+.289,-.592,1.967,.107,'bac6d8')
+        with frame(x-.215,-.602):
             def graphic(pts,c,d=0):face([(a,d,b) for a,b in ccw(pts)],c)
             graphic(ring(0,1.32,.562,28),'7794b3')
             graphic([(-.224,.909),(.224,.909),(.309,1.804),(-.309,1.804)],'162a4e',-.017)
@@ -182,110 +183,34 @@ def block(number,points):
     for u in [-16,-8,8,15]:
         roof_plant((-604 if number==6 else -522)+u,-1080,21.03,2)
 
-def rounded(x,y,z,w,d,h,c,R=.229):
-    p=[]
-    for j in range(4):
-        angle=j*pi/2
-        u=x+(w/2-R)*(1 if j in (0,3) else -1)
-        v=y+(d/2-R)*(1 if j in (0,1) else -1)
-        for k in range(6):
-            a=angle+pi*.1*k
-            p.append((u+cos(a)*R,v+sin(a)*R))
-    prism(p,z,z+h,c)
-
 def terrace():
     group('星湖路咖啡店 · 景观台阶和店外坐凳')
     with placement(*L.coffee[:2],0):
-        with material('Paving'):
-            box(-9.77,4.79,.044,11.19,15.44,.176,'8d908b')
-            for j in range(16):
-                box(-9.69,j*.934-2.68,.132,11.0,.011,.009,'676662')
-            for j in range(11):
-                box(-14.89+j*1.063,4.87,.132,.014,15.27,.009,'73736c')
-            # Drainage channel alongside shop windows.
-            box(-4.93,4.801,.139,.222,15.59,.025,'484b4c')
-            for j in range(157):
-                box(-4.93,-2.948+.098*j,.154,.188,.028,.017,'727577')
-            box(-5.49,4.91,.208,1.02,9.592,.148,'a19989')
-            box(-6.024,4.87,.24,.064,9.66,.106,'d0b893')
-            for j in range(4):
-                box(-10.049,8.61+.372*j,.19+j*.079,7.82,.385,.19+j*.157,'b0a692')
-                box(-10.049,8.416+.372*j,.268+j*.157,7.84,.049,.048,'f0deb5')
-            box(-10.36,12.34,.35,8.44,4.976,.81,'978978')
+        cafe_fit.apron()
         with material('Granite'):
             box(-13.87,3.191,.281,1.73,11.94,.465,'8d8575')
             box(-13.87,3.191,.51,1.931,12.16,.115,'bab4a2')
             box(-10.1,14.42,.913,8.093,.632,.731,'9a9484')
-        for x,y in [(-13.85,-2.262),(-13.97,1.43),(-13.811,6.94)]:
-            cyl(x,y,3.77,.226,7.511,'605346',9)
-            with material('Foliage'):
-                for j in range(8):
-                    a=j*2.4
-                    p=(x+1.67*cos(a),y+1.67*sin(a),5.218+.44*j)
-                    beam((x,y,3.34+j*.22),p,.144,'584b3c')
-                    oval(*p,1.45,1.27,1.275,r.choice(['6c703a','585e31','78502b','465338']),8,4)
+            for y in [-2.262,1.43,6.94]:
+                box(-13.87,y,.559,1.071,1.14,.063,'514b40')
         for j in range(7):
-            shrub(-13+j*1.093,14.631,1.137,r.uniform(.961,1.734),True)
+            shrub(-13+j*1.093,14.631,1.137,.794,True)
         for n,(x,y,size) in enumerate([(-8.04,.74,1.36),(-8.65,3.158,1.221),(-8.446,5.816,1.299),
                                       (-10.84,1.916,1.902),(-11.455,5.236,1.691)]):
-            with material('Metalwork'):rounded(x,y,.153,.582,size-.134,.106,'404340')
-            with material('Granite'):
-                rounded(x,y,.256,.71,size,.349,'d58a65',.31)
-                rounded(x,y,.599,.703,size-.02,.035,'e2a079',.31)
-                for s in (-1,1):box(x+s*.359,y,.424,.012,.014,.31,'be7856')
-            with material('SnowCap'):
-                snow=Random(1363+n)
-                for j in range(25):
-                    oval(x+snow.uniform(-.21,.21),y+snow.uniform(-.5,.5)*(size-.387),.656,
-                         .141,.151,snow.uniform(.04,.148),'e6ebf1',7,4)
-        with material('Timber'):
-            for x,y in [(-11.047,7.176),(-12.137,6.616),(-7.264,11.661)]:
-                z=.752 if y>8 else .135
-                cyl(x,y,z+.066,.346,.126,'514c42',12)
-                cyl(x,y,z+1.38,.039,2.73,'76624d',9)
-                with material('Fabric'):
-                    turn(x,y,z,[(.636,.211),(.721,.32),(1.346,.167),(1.76,.223),(2.616,.057)],'846445',10)
-                    for j in range(10):
-                        a=j*tau/10
-                        beam((x+.33*cos(a),y+.33*sin(a),z+.681),(x+.034*cos(a),y+.034*sin(a),z+2.677),.025,'694833')
-                    cyl(x,y,z+1.494,.212,.091,'443d31',9)
-        for x,y in [(-12.25,10.877),(-9.141,11.785),(-7.069,7.623)]:
-            z=.75 if y>10 else .15
-            cyl(x,y,z+.417,.052,.801,'3b4241',8)
-            cyl(x,y,z+.831,.409,.066,'b4875e')
-            for s in [-1,1]:
-                u=x+.66*s
-                cyl(u,y,z+.48,.212,.076,'835838',10)
-                for g in [-1,1]:
-                    beam((u+s*.173,y+.122*g,z),(u+s*.17,y+.121*g,z+.845),.036,'554635')
-                    beam((u-s*.173,y+.122*g,z),(u-s*.14,y+.121*g,z+.463),.036,'554635')
-                box(u+s*.173,y,z+.833,.04,.303,.121,'b99465')
-        with material('Metalwork'):
-            for s in [-1,1]:
-                box(-10.41+s*4.03,11.473,1.027,.101,4.834,.563,'6f6150')
+            cafe_fit.bench(x,y,size,n)
+        for i,(x,y) in enumerate([(-11.047,7.176),(-12.137,6.616),(-7.264,11.661)]):
+            cafe_fit.umbrella(x,y,.756 if y>8 else .135,i)
+        for x,y in [(-12.25,10.877),(-9.141,11.785),(-7.32,7.623)]:
+            cafe_fit.metal_table(x,y,.756 if y>10 else .134)
         lamp(-12.74,10.41,4.09)
-        with material('Paving'):
-            for x,y in [(-6.71,2.21),(-11.95,3.31),(-7.3,6.3),(-10.53,-.177)]:
-                cyl(x,y,.144,.233,.02,'494840',24)
-                for i in range(7):
-                    box(x,y+.048*(i-3),.158,.324,.016,.008,'333431')
-        # Leftover banks where the cleared walk meets the shop and the steps.
-        with material('SnowCap'):
-            snow=Random(824)
-            for x,y,span in [(-5.144,-.078,1.68),(-5.239,1.32,1.14),(-11.682,8.038,1.051),
-                             (-12.965,2.134,2.608),(-13.019,6.916,1.37)]:
-                for j in range(35):
-                    u=snow.uniform(-.236,.236)
-                    v=snow.uniform(-.5,.5)*span
-                    h=(1.-abs(u)*2.46-abs(v)*.24/span)*snow.uniform(.155,.394)
-                    oval(x+u,y+v,.164,.176,.175,h,'e1e4e7',7,4)
+
 
 def wheel(x):
     # Wheel axis along the local Y axis.
-    q=[(x+rho*cos(i*tau/14),t,.238+rho*sin(i*tau/14)) for i in range(14)
+    q=[(x+rho*cos(i*tau/18),t,.238+rho*sin(i*tau/18)) for i in range(18)
        for t,rho in [(-.048,.236),(.048,.236),(.048,.159),(-.048,.159)]]
-    shape(q,[(4*i+k,4*((i+1)%14)+k,4*((i+1)%14)+(k+1)%4,4*i+(k+1)%4)
-             for i in range(14) for k in range(4)],'252828')
+    shape(q,[(4*i+k,4*((i+1)%18)+k,4*((i+1)%18)+(k+1)%4,4*i+(k+1)%4)
+             for i in range(18) for k in range(4)],'252828')
     for j in range(3):
         u=.175*cos(j*pi/3);v=.175*sin(j*pi/3)
         beam((x+u,0,.238+v),(x-u,0,.238-v),.026,'6e7a7d')
@@ -298,42 +223,20 @@ def scooter(x,y,z,a):
         box(-.033,0,.228,1.07,.35,.092,c)
         box(-.275,0,.436,.634,.362,.362,c)
         oval(-.341,0,.536,.437,.227,.168,c,10,4)
-        oval(-.306,0,.724,.391,.21,.081,'393432',10,4)
-        box(-.521,0,.813,.453,.367,.021,dark)
-        if sin(x*3.06+y)>.016:
-            with material('SnowCap'):
-                oval(-.381,0,.817,.359,.187,.052,'d6dce3',10,4)
-                oval(.4,0,1.127,.117,.128,.051,'e4e9f0',7,4)
-        if r.random()<.61:
-            box(-.74,0,.717,.109,.263,.202,c)
-            oval(-.694,0,.826,.078,.157,.059,dark,7,3)
-        box(-.734,0,.546,.053,.243,.081,'932620')
+        seed=abs(round(x*553+y*101))
+        props.saddle(seed,c,r.random()<.478)
         beam((.54,0,.235),(.361,0,.954),.069,'798282')
         beam((.4,0,.26),(.392,0,.79),.17,c)
         oval(.401,0,.728,.099,.229,.297,c,8,4)
         box(.385,0,1.012,.059,.675,.049,dark)
-        oval(.424,0,1.03,.14,.139,.104,c,8,3)
-        oval(.537,0,1.03,.038,.109,.071,'e9e3c5',8,3)
+        props.fork(c,seed)
         for s in [-1,1]:
             beam((.39,s*.207,.992),(.427,s*.366,1.267),.027,'535c62')
             oval(.419,s*.366,1.283,.041,.086,.059,dark,7,4)
             oval(.392,s*.366,1.283,.014,.062,.049,'a5b6bd',7,3)
-        if r.random()<.71:
-            box(.67,0,.596,.273,.407,.056,dark)
-            for s in [-1,1]:
-                box(.668,s*.213,.798,.302,.024,.027,dark)
-                box(.67+s*.146,0,.798,.021,.444,.027,dark)
-                for i in range(4):
-                    t=i/3
-                    beam((.55+.24*t,.203*s,.596),(.533+.29*t,.212*s,.8),.017,dark)
-                    beam((.677+.116*s,-.2+.4*t,.596),(.668+.152*s,-.216+.432*t,.8),.014,dark)
+        if r.random()<.71:props.basket(seed)
         if r.random()<.412:
-            with material('Fabric'):
-                hood=r.choice(['969799','b5bcc3','61767c','a59987'])
-                oval(.093,0,.732,.36,.326,.273,hood,8,4)
-                oval(.178,0,.908,.294,.334,.174,hood,8,4)
-            with material('SnowCap'):
-                oval(.179,0,1.032,.267,.292,.113,'e1e6ed',9,4)
+            props.hood(seed,r.choice(['969799','b5bcc3','61767c','a59987']))
         beam((-.201,-.103,.287),(-.26,-.255,-.01),.022,dark)
 
 def parcel_cart(x,y,a):
@@ -356,7 +259,7 @@ def street():
     with material('Bitumen'):
         box(-566,-1101.5,-.055,147,6.813,.221,'545755')
         box(-568.87,-1081.37,-.062,6.72,35.613,.216,'656866')
-        with material('Paint'):
+        with material('Marking'):
             for x in range(-634,-497,6):
                 if abs(x+569)>3:box(x,-1101.496,.066,3.079,.119,.025,'d8a446')
             for x in [-574.7,-562.37]:
@@ -384,6 +287,7 @@ def street():
             box(x,-1104.612,.068,.736,.283,.023,'303534')
             for j in range(9):box(x+.079*(j-4),-1104.613,.083,.018,.277,.025,'797766')
     group('星湖路 · 路灯与停车带')
+    props.powder_edges()
     with material('SnowCap'):
         snow=Random(22223)
         for j in range(280):
@@ -409,6 +313,7 @@ def street():
                 if r.random()<.207:bicycle(x,y,.058,a)
                 else:scooter(x,y,.061,a)
     group('星湖路 · 沿街配景')
+    for x in [-610.51,-604.61,-594.11,-593.39]:props.crates(x,-1097.04)
     for x in [-612.94,-611.71,-603.51,-602.34,-601.18,-598.11,-595]:
         parcel_cart(x,-1097.35,r.uniform(-.32,.32))
     for x,y in [(-606.21,-1096.384),(-597.91,-1096.6),(-594.91,-1100.72),(-594.42,-1100.14),

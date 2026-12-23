@@ -5,7 +5,7 @@ spacing, stone sizes and underside construction are visual approximations.
 """
 from math import pi,cos,sin,tau,hypot,atan2
 from random import Random
-from geom import box,beam,prism,frame,material,ring,shape,poly,placement,cyl
+from geom import box,beam,prism,frame,material,ring,shape,poly,placement,cyl,sheet
 
 def moulding(x,y,z,levels,colour,cut=.016):
     """Chamfered square stone section with changing horizontal reveals."""
@@ -138,8 +138,8 @@ def underroof(pt,j,cols):
                 pts.append(pt(.986+.031*k,(u+v)/2+.43*(v-u)*cos(a),-.031-.049*sin(a)))
         for i in range(8):
             f=(i,i+1,i+10,i+9)
-            faces.extend([f,f[::-1]])
-        shape(pts,faces,'713524')
+            faces.append(f)
+        sheet(pts,faces,'713524')
 
 def masonry(d,rand):
     """Mortared split-faced stone, warm runoff stains down to the tide line."""
@@ -184,4 +184,4 @@ def reeds(p,water):
                         pts=[(x-w,y,water-.02),(x+w,y,water-.02),
                              (x+u*.44+w,y+v*.41,water+h*.79),(x+u*.44-w,y+v*.41,water+h*.79),
                              (x+u,y+v,water+h)]
-                        shape(pts,[(0,1,2,3),(3,2,1,0),(3,2,4),(4,2,3)],c)
+                        sheet(pts,[(0,1,2,3),(3,2,4)],c)

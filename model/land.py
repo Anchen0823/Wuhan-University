@@ -274,6 +274,10 @@ for x,y in west[keep]:
 # affect the seeded planting order outside the lakeside.
 for x,y,h,k in site.planting():tree(x,y,h,k)
 for x,y,h,k in west_site.planting():tree(x,y,h,k)
+# The three planters on the west edge of the café use the same linked
+# crowns and leaf materials as the rest of the lakeside.
+for a,b,size in [(-13.85,-2.262,10.5),(-13.97,1.43,9.5),(-13.811,6.94,11.1)]:
+ tree(L.coffee[0]+a,L.coffee[1]+b,size,6)
 print('Trees',len(trees),flush=True)
 (R/'public'/'groves.json').write_text(json.dumps(trees,separators=(',',':')))
 s=ImageChops.add(shade.filter(ImageFilter.GaussianBlur(3.2)),shade.filter(ImageFilter.GaussianBlur(9.2)),1.75)

@@ -5,7 +5,7 @@ rather than crossed image cards, so they also appear in water and shadows.
 """
 from math import sin,cos,tau
 from random import Random
-from geom import group,material,shape
+from geom import group,material,shape,sheet
 from modern import limb
 
 def templates():
@@ -95,9 +95,9 @@ def grow(kind,v):
                         if m:
                             h=(m-1)*3
                             for off in [h,h+1]:
-                                fs.extend([(off,off+1,off+4,off+3),(off+3,off+4,off+1,off)])
-                                colour.extend([r.choice(greens)]*2)
-                    shape(pts,fs,colour)
+                                fs.append((off,off+1,off+4,off+3))
+                                colour.append(r.choice(greens))
+                    sheet(pts,fs,colour)
     else:
         for j in range(11):
             a=j*2.39996+angle

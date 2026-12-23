@@ -34,6 +34,7 @@ const definitions={
  Drain:['aggregate',.72,.83,.51,.51],
  Granite:['limestone',2.12,1.03,.4,.27],
  Terrace:['limestone',2.35,1.25,.36,.39],
+ Terracotta:['render',1.43,.39,.127,.19],
  Stone:['aggregate',3.7,.98,.58,.34],
  Tread:['aggregate',3.25,.91,.31,.42],
  Deck:['limestone',2.9,1.13,.53,.45],

@@ -15,12 +15,13 @@ import {loadSurfaces} from './surface-kit.js'
 import {visibility} from './draw-distance.js'
 import {forest} from './arbor.js'
 import {understorey} from './understorey.js'
+import {wetStreet} from './rain.js'
 import {season,lakeside,pondReflection,accents} from './xinghu.js'
 import {courtyard} from './c4/frame.js'
 import {createDistrict} from './c4/runtime.js'
 import {courtPanel} from './c4/panel.js'
 let district,campus,baseReady=false,action=0,waiting=false,probe
-let effect,reflect,illuminate,stream,trail,walker,range,heading=0,tilt=0,offTrail=false
+let effect,reflect,rain,illuminate,stream,trail,walker,range,heading=0,tilt=0,offTrail=false
 const snowCaps=[]
 function follow(distance,travel=false){
  return along(distance,camera.aspect,(x,z)=>walker.sample(x,z,false),heading,tilt,travel&&!reduce)
@@ -50,6 +51,7 @@ function draw(idle=false){
   dome.position.copy(camera.position)
   reflect?.(camera,idle)
   illuminate?.(camera,controls.target)
+  rain?.(camera,season.value)
   if(effect)effect.render(walking?16:camera.position.distanceTo(controls.target))
   else renderer.render(scene,camera)
  }
@@ -704,6 +706,7 @@ async function setup(){
    if(shrubAtlas)understorey(scene,range,district.lite,shrubAtlas,index.ground)
    if(controls)controls.index=index
    illuminate=accents(scene,district.lite||low())
+   rain=wetStreet(renderer,scene,district.lite||low())
    range.lights()
    baseReady=true
    dirty=true

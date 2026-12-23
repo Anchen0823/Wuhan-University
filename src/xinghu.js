@@ -11,11 +11,12 @@ export const lakeside=new Set(['xinghu','grove','stonegarden','lake-road','coffe
 // water level, not at the origin of the glTF scene.
 export function pondReflection(mesh,scene,renderer,mobile,batch){
  const coords=mesh.geometry.attributes.position
- const vertices=[],point=new T.Vector3()
+ const vertices=[],outline=[],point=new T.Vector3()
  const center=new T.Box3().setFromObject(mesh).getCenter(new T.Vector3())
  const shore=banks(batch,center,mobile)
  for(let i=0;i<coords.count;i++){
   point.fromBufferAttribute(coords,i).applyMatrix4(mesh.matrixWorld).sub(center)
+  outline.push(point.clone().add(center))
   vertices.push(point.x,-point.z,0)
  }
  const geometry=new T.BufferGeometry()
@@ -88,12 +89,32 @@ export function pondReflection(mesh,scene,renderer,mobile,batch){
  mirror.onBeforeRender=function(...args){
   if(refresh)reflect.apply(this,args)
  }
+ // The bounding sphere overlaps the street even when every water
+ // triangle is behind the viewer. Test all 48 triangles against the
+ // frustum planes, and fall back to diffuse water for a tiny distant sliver.
+ const frustum=new T.Frustum(),vp=new T.Matrix4(),indices=geometry.index.array
+ function seen(camera){
+  camera.updateMatrixWorld()
+  vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+  frustum.setFromProjectionMatrix(vp)
+  let nearest=Infinity
+  triangle:for(let i=0;i<indices.length;i+=3){
+   const a=outline[indices[i]],b=outline[indices[i+1]],c=outline[indices[i+2]]
+   for(const p of frustum.planes){
+    if(p.distanceToPoint(a)<-.015&&p.distanceToPoint(b)<-.015&&p.distanceToPoint(c)<-.015)continue triangle
+   }
+   const eye=camera.position
+   nearest=Math.min(nearest,a.distanceToSquared(eye),b.distanceToSquared(eye),c.distanceToSquared(eye))
+  }
+  const height=camera.position.y-center.y
+  return nearest<Math.pow(Math.min(165,43+height*3.3),2)
+ }
  const update=(camera,idle)=>{
   const d=camera.position.distanceTo(center)
   refresh=!idle
   mirror.material.uniforms.time.value=performance.now()*.001
   // Avoid the second scene pass in the campus overview and other districts.
-  mirror.visible=camera.position.y>center.y+.016&&d<156
+  mirror.visible=camera.position.y>center.y+.016&&d<156&&seen(camera)
   mesh.visible=!mirror.visible
   animated=mirror.visible&&d<62&&camera.position.y<35&&
    camera.getWorldDirection(point).dot(center.clone().sub(camera.position))> -14

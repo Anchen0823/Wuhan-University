@@ -87,8 +87,11 @@ sealed partial class CampusWindow
             ("bridge", "?season=spring#xinghu/walk@-579.61,17.8,1153.99,-575.5,18.3,1138.52,56", true),
             ("street", "?season=winter#lake-road/walk", true),
             ("promenade", "?season=spring#lake-road/detail", false),
+            ("lamps", "?season=winter#lake-road/walk@-605.85,17.78,1102.41,-589.44,18.71,1100.9,53", false),
+            ("winter-path", "?season=winter#lake-road/detail", false),
             ("cafe", "?season=winter#coffee/walk", true),
             ("terrace", "?season=spring#coffee/detail", false),
+            ("apron", "?season=winter#coffee/walk@-558.67,17.78,1096.31,-558.51,17.94,1080,52", true),
             ("grove", "?season=spring#grove/detail", false),
             ("garden", "?season=winter#stonegarden/walk", false)
         };

@@ -1,7 +1,7 @@
 """Bamboo path, hillside pavilion, lake walks and stone furniture."""
 from math import atan2,hypot,pi,cos,sin,tau
 from random import Random
-from geom import group,placement,frame,material,box,ring,cyl,beam,prism,shape,face,poly
+from geom import group,placement,frame,material,box,ring,cyl,beam,prism,shape,face,poly,sheet
 from modern import oval,limb,student,tile
 from star_detail import ribbon,turn,pavilion,offset,toward
 import star_site as site
@@ -60,7 +60,7 @@ def leaves(x,y,z,d,colour):
         u,v=-w*sin(a),w*cos(a)
         pts=[(x,y,z),(q[0]+u,q[1]+v,q[2]),(q[0],q[1],q[2]+.033*d),(q[0]-u,q[1]-v,q[2]),tip]
         fs=[(0,1,2),(0,2,3),(1,4,2),(3,2,4)]
-        shape(pts,fs+[f[::-1] for f in fs],colour)
+        sheet(pts,fs,colour)
 
 def reed(x,y,z,scale=1):
     with material('Foliage'):
@@ -151,7 +151,7 @@ def paths():
                     for sign in [-1,1]:
                         l=(.336*sin((k+.5)*pi/7)+.04)*sign
                         q=(e[0]-l*v,e[1]+l*u,e[2]-.167)
-                        shape([s,e,q],[(0,1,2),(2,1,0)],'435e3e')
+                        sheet([s,e,q],[(0,1,2)],'435e3e')
 
 def grove():
     group('竹园坡亭 · 山坡与木亭')
