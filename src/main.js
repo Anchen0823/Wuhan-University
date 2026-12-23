@@ -34,7 +34,7 @@ function correctEye(){
  controls.target.y+=rise
  controls.sync()
 }
-function draw(){
+function draw(idle=false){
  if(probe)renderer.info.reset()
  controls.setWalk(!tween&&mode?walker:null)
  correctEye()
@@ -47,7 +47,7 @@ function draw(){
  if(!inside){
   range.update(camera.position,walking&&camera.position.y<70)
   dome.position.copy(camera.position)
-  reflect?.(camera)
+  reflect?.(camera,idle)
   illuminate?.(camera,controls.target)
   if(effect)effect.render(walking?16:camera.position.distanceTo(controls.target))
   else renderer.render(scene,camera)
@@ -465,7 +465,7 @@ function frame(now){
   draw();projectPins();highlight()
   if(baseReady&&!district.inside&&!tween&&(modified||mode==='route'))stream.move(controls.target.x,-controls.target.z,controls.radius)
   dirty=false
- }
+ }else if(!reduce&&!district.inside&&reflect?.tick(now))draw(true)
 }
 function focusPoint(hit){
  if(!hit)return
@@ -680,7 +680,7 @@ async function setup(){
     batch.push(o)
    })
    scene.add(glb.scene)
-   if(pond)reflect=pondReflection(pond,scene,renderer,district.lite||low())
+   if(pond)reflect=pondReflection(pond,scene,renderer,district.lite||low(),batch)
   if(prototypes.size)plant(prototypes,trees)
   if(index)index.append(batch)
   else pickable.push(...batch)

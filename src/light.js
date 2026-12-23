@@ -63,7 +63,8 @@ export function surface(mat,isTree=false){
  `float cover=1.-smoothstep(.075,.35,length(fwidth(pos)));
   diffuseColor.rgb*=1.+cover*(${grain}*(noise3(pos*17.)-.5)+.065*(noise3(pos*4.)-.5))+.035*(noise3(pos*.73)-.5);`
  // Reuse a compiled program for materials with identical shader additions.
- const variant=[isTree,lake,glass,snow&&coat,wet,lamp,detail,key==='Track'].join('/')
+ const tidal=key==='Revetment'||key==='Pontoon'
+ const variant=[isTree,lake,glass,snow&&coat,wet,lamp,detail,key==='Track',tidal,key==='LampStrip'].join('/')
  mat.customProgramCacheKey=()=>variant
  mat.onBeforeCompile=shader=>{
   shader.uniforms.winter=season
@@ -105,8 +106,19 @@ export function surface(mat,isTree=false){
    diffuseColor.rgb*=1.-.31*winter;`)
   if(lamp)shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
+   ${key==='LampStrip'?'diffuseColor.rgb=mix(vec3(.36,.345,.31),diffuseColor.rgb,winter);':''}
    totalEmissiveRadiance+=diffuseColor.rgb*mix(.05,${lamp},winter)
-    *${key==='LampStrip'?'vec3(1.,.65,.54)':'vec3(1.)'};`)
+    *${key==='LampStrip'?'vec3(1.,.71,.49)':'vec3(1.)'};`)
+  if(tidal)shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
+   #include <emissivemap_fragment>
+   float tide=pos.y-14.82+.067*(soil-.44);
+   float soaked=1.-smoothstep(.055,.34,tide);
+   float moss=(1.-smoothstep(.23,.48,tide))*(.38+.56*soil);
+   roughnessFactor=mix(roughnessFactor,.281,soaked);
+   diffuseColor.rgb*=mix(vec3(1.),vec3(.37,.52,.27),moss);
+   float cone=exp(-2.8*max(0.,1.09-tide));
+   totalEmissiveRadiance+=winter*vec3(1.,.483,.093)*cone*(.52+.63*soil)
+       *(.23+diffuseColor.rgb*3.)*(1.-soaked*.75);`)
   if(glass)shader.fragmentShader='uniform float winter;\n'+daylight+shader.fragmentShader.replace('uniform float winter;','').replace('#include <opaque_fragment>',`
    vec3 worldNormal=inverseTransformDirection(normal,viewMatrix);
    vec3 viewRay=normalize(pos-cameraPosition);

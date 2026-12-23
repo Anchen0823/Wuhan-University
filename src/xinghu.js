@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
+import {banks} from './banks.js'
+import {weathering} from './surface-kit.js'
 
 export const season={value:0}
 export const lakeside=new Set(['xinghu','grove','stonegarden','lake-road','coffee'])
@@ -7,10 +9,11 @@ export const lakeside=new Set(['xinghu','grove','stonegarden','lake-road','coffe
 // The mesh in the GLB is the actual shoreline, already triangulated.
 // Recover its plane after glTF dequantisation so the mirrored camera clips at
 // water level, not at the origin of the glTF scene.
-export function pondReflection(mesh,scene,renderer,mobile){
+export function pondReflection(mesh,scene,renderer,mobile,batch){
  const coords=mesh.geometry.attributes.position
  const vertices=[],point=new T.Vector3()
  const center=new T.Box3().setFromObject(mesh).getCenter(new T.Vector3())
+ const shore=banks(batch,center,mobile)
  for(let i=0;i<coords.count;i++){
   point.fromBufferAttribute(coords,i).applyMatrix4(mesh.matrixWorld).sub(center)
   vertices.push(point.x,-point.z,0)
@@ -32,43 +35,75 @@ export function pondReflection(mesh,scene,renderer,mobile){
    }`,
   fragmentShader:`
    uniform sampler2D tDiffuse;
-   uniform float winter;
+   uniform float winter,time;
+   uniform sampler2D riverbed,turbulence;
+   uniform vec3 plane;
    varying vec4 waterUV;
    varying vec3 world;
    void main(){
     vec3 v=normalize(cameraPosition-world);
     vec2 p=world.xz;
-    float swell=sin(p.x*.63+1.82*p.y)+.45*sin(3.72*p.y-.41*p.x);
-    float chop=.39*sin(6.04*p.y+1.48*p.x+swell)*sin(4.8*p.x+7.17*p.y);
+    vec2 banks=texture2D(riverbed,(p-plane.xy)*plane.z+.5).rg;
+    vec2 curl=texture2D(turbulence,p*vec2(.094,.31)+time*vec2(.012,-.024)).rg-.5;
+    float swell=sin(p.x*.63+1.82*p.y-.72*time)+.45*sin(3.72*p.y-.41*p.x+.47*time);
+    float chop=.53*sin(6.04*p.y+1.48*p.x+swell+.83*time)*sin(4.8*p.x+7.17*p.y-.91*time);
     float f=pow(1.-max(0.,v.y),3.);
     vec2 uv=waterUV.xy/waterUV.w;
-    uv+=vec2(chop,swell+chop)*mix(.0018,.003,1.-f);
+    uv+=vec2(chop+.71*curl.x,swell+chop+1.34*curl.y)*mix(.0014,.0038,1.-f);
+    uv=clamp(uv,vec2(.001),vec2(.999));
     vec2 offset=vec2(.00043,.00138+.0011*chop);
     vec3 image=texture2D(tDiffuse,uv).rgb*.5
         +.25*(texture2D(tDiffuse,uv+offset).rgb+texture2D(tDiffuse,uv-offset).rgb);
-    vec3 depth=mix(vec3(.076,.217,.195),vec3(.055,.084,.073),winter);
-    vec3 hue=mix(vec3(.80,.94,.85),vec3(.875,.907,.827),winter);
-    vec3 water=mix(depth*(1.+.029*swell),image*hue,.22+.677*f);
-    water+=smoothstep(.63,1.62,image.r)*vec3(.23,.12,.027);
+    vec2 bottom=p+.08*vec2(swell,chop)+.076*curl;
+    float weed=texture2D(turbulence,bottom*.0341).g;
+    float stems=texture2D(turbulence,bottom*vec2(.83,.35)).g;
+    float beds=smoothstep(.573,.783,weed+.056*stems)*smoothstep(.401,.73,stems+.31*curl.x);
+    vec3 jade=mix(vec3(.025,.106,.068),vec3(.083,.173,.043),smoothstep(.0,.81,weed));
+    jade=mix(jade,vec3(.19,.338,.061),beds);
+    jade=mix(jade,vec3(.252,.186,.056),smoothstep(.69,.99,banks.r)*(.57+.49*stems));
+    vec3 depth=mix(jade,vec3(.051,.067,.046),winter);
+    vec3 hue=mix(vec3(.665,.892,.766),vec3(.851,.851,.751),winter);
+    vec3 water=mix(depth*(1.+.029*swell),image*hue,.18+.695*f);
+    float spill=.55*pow(banks.r,5.)+.41*pow(banks.g,2.84);
+    water+=vec3(.88,.392,.043)*spill*winter*(.65+.24*swell+.35*stems);
+    water+=smoothstep(.63,1.62,image.r)*vec3(.17,.071,.022);
     gl_FragColor=vec4(water,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`
  }
- const mirror=new Reflector(geometry,{textureWidth:mobile?544:1008,textureHeight:mobile?544:680,
+ const mirror=new Reflector(geometry,{textureWidth:mobile?640:1280,textureHeight:mobile?400:800,
   multisample:0,clipBias:.0004,shader})
  mirror.rotation.x=-Math.PI/2
  mirror.camera.layers.set(1)
  mirror.position.copy(center)
  mirror.material.uniforms.winter=season
+ Object.assign(mirror.material.uniforms,{time:{value:0},riverbed:{value:shore.map},
+  turbulence:weathering,plane:{value:shore.plane}})
  if(!renderer.extensions.has('EXT_color_buffer_float'))mirror.getRenderTarget().texture.type=T.UnsignedByteType
  mirror.name='星湖水面'
  scene.add(mirror)
- return camera=>{
-  // Avoid the second scene pass in the campus overview and other districts.
-  mirror.visible=camera.position.y>center.y+.016&&camera.position.distanceTo(center)<156
-  mesh.visible=!mirror.visible
+ const reflect=mirror.onBeforeRender
+ let refresh=true,animated=false,previous=0
+ mirror.onBeforeRender=function(...args){
+  if(refresh)reflect.apply(this,args)
  }
+ const update=(camera,idle)=>{
+  const d=camera.position.distanceTo(center)
+  refresh=!idle
+  mirror.material.uniforms.time.value=performance.now()*.001
+  // Avoid the second scene pass in the campus overview and other districts.
+  mirror.visible=camera.position.y>center.y+.016&&d<156
+  mesh.visible=!mirror.visible
+  animated=mirror.visible&&d<62&&camera.position.y<35&&
+   camera.getWorldDirection(point).dot(center.clone().sub(camera.position))> -14
+ }
+ update.tick=now=>{
+  if(!animated||document.hidden||!document.hasFocus()||now-previous<(mobile?83:42))return false
+  previous=now
+  return true
+ }
+ return update
 }
 
 // Keep only the nearest pools of warm light active. These locations match

@@ -31,6 +31,8 @@ const definitions={
  Stone:['aggregate',3.7,.98,.58,.34],
  Tread:['aggregate',3.25,.91,.31,.42],
  Deck:['limestone',2.9,1.13,.53,.45],
+ Revetment:['aggregate',1.25,1.36,.78,.65],
+ Pontoon:['aggregate',2.18,1.05,.55,.41],
  Paving:['aggregate',3.13,1.33,.55,.44],
  Track:['road',2.72,1.03,.38,.19],
  Relief:['aggregate',5.2,1.55,.56,.58],

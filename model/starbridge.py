@@ -8,6 +8,7 @@ import layout as L
 import star_site as site
 from star_detail import toward,offset,ribbon,pavilion,railing
 from star_site import deck,water
+from lake_craft import fascia,medallion,masonry,reeds
 
 rng=Random(1903)
 grey='bdb7a8'
@@ -15,10 +16,21 @@ amber='ffb745'
 
 def pier(x,y,w,angle=0):
     with frame(x,y,angle):
-        box(0,0,-.94,w,.413,1.56,'978b73')
-        box(0,0,-.313,w+.16,.557,.29,'9b927e')
-        box(0,0,-.23,w+.32,.685,.174,grey)
-        box(0,0,water+.025,w+.032,.45,.254,'79765a')
+        with material('Pontoon'):
+            if w<.5:
+                cyl(0,0,-.931,.209,1.564,'aa9678',18)
+                cyl(0,0,-.347,.25,.21,'a99d87',18)
+                cyl(0,0,water+.03,.223,.274,'63614e',18)
+            else:
+                # Recessed cap beam and a pair of round-ended bearing piers.
+                for side in [-1,1]:
+                    x=w*.346*side
+                    cyl(x,0,-.934,.223,1.562,'a49275',18)
+                    cyl(x,0,water-.016,.25,.221,'686454',18)
+                    cyl(x,0,-.491,.249,.174,'9b8f7f',18)
+                box(0,0,-.351,w+.17,.538,.272,'a69b86')
+                box(0,0,-.198,w+.337,.661,.121,'b6b19e')
+                box(0,0,-.275,w+.275,.571,.044,'867a67')
 
 def crossing():
     group('星湖 · 博望亭与攒尖顶')
@@ -39,6 +51,8 @@ def crossing():
         railing([corners[i] for i in (4,5,0)],deck)
         prism(ring(x,y,1.58,6,off=a),deck+.002,deck+.014,'ab9e87')
         poly(ring(x,y,1.47,6,off=a),deck+.021,'c8beae')
+        medallion(x,y,deck+.022,a)
+        fascia(corners+[corners[0]],deck)
     with placement(x,y,deck+.019):
         pavilion(6,a)
 
@@ -55,8 +69,9 @@ def crossing():
                 b=atan2(path[k+1][1]-path[k-1][1],path[k+1][0]-path[k-1][0])
                 pier(*p,1.84,b+pi/2)
             for edge in (left,right):
+                fascia(edge,deck)
                 with material('LampStrip'):
-                    for s,t in zip(edge,edge[1:]):beam((*s,deck-.176),(*t,deck-.176),.082,amber)
+                    for s,t in zip(edge,edge[1:]):beam((*s,deck-.18),(*t,deck-.18),.058,amber)
             for sign in [-1,1]:
                 rail=offset(path,1.228*sign)
                 railing(rail,deck)
@@ -84,17 +99,14 @@ def shore():
         with material('LampStrip'):
             ribbon(offset(walk,.35,True),.076,-.108,.082,amber,closed=True)
         # Split revetment masonry into broken courses. Mortar is recessed.
-        colour=['8b7b66','9b8b72','99846a','746852','927c65']
         inner=offset(walk,.307,True)
         for i,a in enumerate(inner):
             b=inner[i-1]
             d=hypot(b[0]-a[0],b[1]-a[1])
             if d<.1:continue
             with frame(*a,atan2(b[1]-a[1],b[0]-a[0])):
-                for j in range(3):
-                    n=max(1,round(d/rng.uniform(.44,.79)))
-                    for k in range(n):
-                        box(d*(k+.5)/n,0,-.303-j*.27,d/n-.021,.065,rng.uniform(.209,.256),rng.choice(colour))
+                masonry(d,rng)
+        reeds(walk,water)
     # Leave the two landings open all the way through the shore railing.
     inlets=[arm[-1] for arm in site.arms]
     order=sorted(min(range(len(p)),key=lambda j:hypot(a[0]-p[j][0],a[1]-p[j][1])) for a in inlets)
@@ -112,7 +124,14 @@ def shore():
     group('星湖 · 靠岸小舟')
     with frame(-579.65,-1132.72,-.115):
         p=[(-1.77,-.47),(.91,-.56),(1.68,-.34),(1.897,0),(1.68,.34),(.91,.56),(-1.77,.47)]
-        prism(p,water-.07,water+.21,'304b70','182e48')
+        prism(p,water-.07,water+.144,'304b70','1c344e')
+        ribbon(p,.065,water+.172,.175,'416996','476e9c',True)
+        for k in range(12):
+            u=k*.213-1.212
+            box(u,0,water+.147,.19,.861,.017,'385373')
+        for s in (-1,1):
+            beam((-1.64,s*.399,water+.219),(1.147,s*.469,water+.216),.026,'b4bcc2')
+            cyl(-1.596,s*.343,water+.228,.027,.13,'868982',8)
         ribbon(p,.086,water+.251,.109,'5276a0','91a9bf',True)
         for x in [-1.15,.05,1.075]:box(x,0,water+.206,.295,.87,.073,'738ead')
         beam((-1.65,0,water+.251),(-1.65,3.39,-.225),.02,'7a664b')
