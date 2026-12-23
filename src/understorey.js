@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {prng} from './leaves.js'
 import {world} from './c4/frame.js'
+import beds from './planting.json' with {type:'json'}
 
 const V=(x,y,z)=>new T.Vector3(x,y,z)
 const turn=2*Math.PI
@@ -9,9 +10,11 @@ const turn=2*Math.PI
 function shoots(species,lite,r){
  const position=[],normal=[],uv=[],color=[],leafWinter=[],growth=[],ix=[]
  const grass=species===2
- const count=grass?(lite?11:21):lite?33:64
- const green=new T.Color([0x688143,0x4b683d,0x788544][species])
- const winter=new T.Color([0x526141,0x374d39,0x80734d][species])
+ const detail=species>=3
+ const conic=species===3,young=species===4,copper=species===5,bamboo=species===6
+ const count=detail?Math.round((conic?338:young?214:copper?477:293)*(lite?.52:1)):grass?(lite?11:21):lite?33:64
+ const green=new T.Color([0x688143,0x4b683d,0x788544,0x355837,0x5a803e,0x833e24,0x445e2d][species])
+ const winter=new T.Color([0x526141,0x374d39,0x80734d,0x284930,0x334630,0x7a3823,0x3c532a][species])
  function vertex(p,n,u,v,tile,light,rank){
   position.push(...p.toArray())
   normal.push(...n.normalize().toArray())
@@ -23,6 +26,34 @@ function shoots(species,lite,r){
  for(let i=0;i<count;i++){
   const a=i*2.39996+r(-.4,.4),d=Math.sqrt(r())
   const x=Math.sin(a),z=Math.cos(a)
+  if(detail){
+   const t=r(),tree=young||copper
+   const w=conic?.68*Math.pow(1.-t,.61):tree?.724*Math.sqrt(1-(2*t-1)**2):.78
+   const radius=w*(.74+.32*d)
+   const b=V(x*.135*d,t,z*.135*d)
+   const tip=V(x*radius,t+(conic?.205:bamboo?-.147:.17)*r(.62,1.19),z*radius)
+   if(bamboo){
+    const h=r(.273,1.038)
+    b.y=h
+    b.x=x*radius*.4
+    b.z=z*radius*.4
+    tip.y=b.y-r(.063,.314)
+   }
+   const n=V(x,conic?.32:.91,z)
+   const side=V(z,0,-x).applyAxisAngle(tip.clone().sub(b).normalize(),r(-1.13,1.13))
+   const tile=bamboo?6:conic?Math.floor(r(4,6)):Math.floor(r(0,4))
+   const breadth=(conic?.138:bamboo?.162:.196)*r(.54,1.24)*(lite?1.173:1)
+   const winter=young&&r()<.617?0:r()<(conic?.34:.166)?.993:r(.16,.77)
+   const light=r(.59,1.31)*(.603+.467*t)
+   const k=position.length/3
+   for(const s of [-1,1]){
+    const nn=n.clone().addScaledVector(side,.39*s)
+    vertex(b.clone().addScaledVector(side,s*breadth*.68),nn.clone(),.5+.5*s,1,tile,.337*light,winter)
+    vertex(tip.clone().addScaledVector(side,s*breadth),nn,.5+.5*s,0,tile,light,winter)
+   }
+   ix.push(k,k+2,k+3,k,k+3,k+1)
+   continue
+  }
   const tip=V(x*d*.64,1.19-.48*d*d+r(-.13,.14),z*d*.64)
   const b=V(x*d*.27,r(-.09,.19),z*d*.27)
   const lateral=V(z,0,-x).applyAxisAngle(tip.clone().sub(b).normalize(),r(-1.23,1.23))
@@ -58,7 +89,7 @@ function shoots(species,lite,r){
 
 export function understorey(scene,range,lite,atlas,ground){
  const r=prng(105894),batches=new Map()
- const plants=[0,1,2].map(i=>shoots(i,lite,r))
+ const plants=[0,1,2,3,4,5,6].map(i=>shoots(i,lite,r))
  function plant(x,y,kind,h,spread=h,offset=0){
   const z=ground(x,-y)
   const key=kind+'/'+Math.floor(x/83)+'/'+Math.floor(y/83)
@@ -122,6 +153,31 @@ export function understorey(scene,range,lite,atlas,ground){
  }
  for(let i=0;i<34;i++){
   plant(-562.75+i*.226,-1079.96+r(-.201,.18),i%3?1:0,r(.711,1.34),r(.93,1.32),1.221)
+ }
+ for(const [x,y,z,k,h,w] of beds){
+  plant(x,y,k,h,w,z-ground(x,-y))
+  if(k===1)for(let j=0;j<5;j++){
+   const a=j*2.4
+   plant(x+.325*w*Math.sin(a),y+.321*w*Math.cos(a),j%2,h*r(.56,.88),w*r(.39,.59))
+  }
+ }
+ // Clumps follow the actual graded hill. Keep the flight and both
+ // approaches open instead of blanketing the whole ground with grass.
+ for(let i=0;i<(lite?601:1329);i++){
+  const a=i*2.39996,d=r(3.08,10.06)
+  const x=-612+d*Math.sin(a),y=-1169+d*Math.cos(a)
+  const side=Math.cos(.55)*(x+612)+Math.sin(.55)*(y+1169)
+  if(Math.abs(side)<1.31&&y<-1169||y< -1176&&x> -607)continue
+  const h=r(.087,.293)
+  plant(x,y,i%6?2:0,h,h*1.38)
+ }
+ for(let j=0;j<382;j++){
+  const x=r(-603.8,-588.5),y=r(-1121,-1110)
+  const u=x+595
+  if(Math.abs(y+1116-(.54+.666*u+.329*Math.sin(.64*u)))<1.17||
+     Math.hypot(x+592.2,y+1114.97)<1.9)continue
+  const h=r(.086,.236)
+  plant(x,y,2,h,h*1.6)
  }
  for(const {kind,matrices} of batches.values()){
   const mesh=new T.InstancedMesh(plants[kind],atlas,matrices.length)

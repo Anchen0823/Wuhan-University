@@ -193,6 +193,9 @@ sealed partial class CampusWindow
             ("terrace", "?season=spring#coffee/detail", false),
             ("apron", "?season=winter#coffee/walk@-558.67,17.78,1096.31,-558.51,17.94,1080,52", true),
             ("grove", "?season=spring#grove/detail", false),
+            ("bamboo", "?season=winter#grove/walk", false),
+            ("wood-pavilion", "?season=winter#grove/detail", false),
+            ("table", "?season=spring#stonegarden/detail", false),
             ("garden", "?season=winter#stonegarden/walk", false)
         };
         await core.ExecuteScriptAsync("document.body.classList.add('clean')");

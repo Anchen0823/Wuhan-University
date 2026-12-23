@@ -17,12 +17,14 @@ export function visibility(scene,lite){
   const crowns=mesh.isInstancedMesh&&box.min.x< -486&&box.max.x> -643&&box.min.z<1121&&box.max.z>1066
   if((street||crowns)&&type!=='Bitumen'&&type!=='Paving'&&type!=='Marking'&&type!=='Drain')mesh.layers.enable(2)
   const detail=type==='Foliage'||type==='Metalwork'||type==='Timber'||type==='Paint'||type==='SnowCap'
+  const proxy=type==='PlantHull'
   const skyline=!street||type==='Cladding'||type==='SignLit'||type==='WindowLight'||type.startsWith('Lettering')
-  if(!local&&skyline&&dist<(detail?119:188)&&!mesh.name.includes('停车'))mesh.layers.enable(1)
+  if(!local&&!proxy&&skyline&&dist<(detail?119:188)&&!mesh.name.includes('停车'))mesh.layers.enable(1)
+  if(proxy)range=105
   if(!range)range=detail?222:449
   if(box.max.y>37)range=Math.max(range,594)
   if(type==='Relief'||type==='Lake')return
-  chunks.push({mesh,box,local,range:range*(lite ? .83 : 1)})
+  chunks.push({mesh,box,local,proxy,range:range*(lite ? .83 : 1)})
   was=undefined
  }
  function lights(){
@@ -32,8 +34,8 @@ export function visibility(scene,lite){
   if(onFoot===was&&last.distanceToSquared(eye)<4)return
   was=onFoot
   last.copy(eye)
-  for(const {mesh,box,range,local} of chunks){
-   const visible=(!onFoot&&!local)||box.distanceToPoint(eye)<=range
+  for(const {mesh,box,range,local,proxy} of chunks){
+   const visible=proxy?box.distanceToPoint(eye)>range:(!onFoot&&!local)||box.distanceToPoint(eye)<=range
    if(visible)mesh.layers.enable(0)
    else mesh.layers.disable(0)
   }

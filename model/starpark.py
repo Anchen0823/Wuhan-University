@@ -5,6 +5,8 @@ from geom import group,placement,frame,material,box,ring,cyl,beam,prism,shape,fa
 from modern import oval,limb,student,tile
 from star_detail import ribbon,turn,pavilion,offset,toward
 import star_site as site
+import grove_craft as craft
+from geom import world
 import layout as L
 r=Random(200102)
 sprigs=Random(71325)
@@ -33,7 +35,10 @@ def lamp(x,y,h=3.05):
         turn(x,y,h,[(-.25,.086),(-.057,.203),(-.012,.209)],'ffde91',8)
 
 def shrub(x,y,z,s=1,detail=False):
-    with material('Foliage'):
+    east,north,_=world(x,y,z)
+    bed=east> -650 and north< -1100
+    if bed:craft.plant(x,y,z,1,s,1.14*s)
+    with material('PlantHull' if bed else 'Foliage'):
         for j in range(6):
             a=j*2.39
             h=s*r.uniform(.69,1.15)
@@ -63,6 +68,7 @@ def leaves(x,y,z,d,colour):
         sheet(pts,fs,colour)
 
 def reed(x,y,z,scale=1):
+    craft.plant(x,y,z,6,3.74*scale,1.84*scale)
     with material('Foliage'):
         for j in range(8):
             h=r.uniform(1.97,4.63)*scale
@@ -82,18 +88,16 @@ def sapling(x,y,z,heading):
     with frame(x,y,heading):
         with material('Timber'):
             limb((0,0,z-.1),(.046,-.039,z+3.37),[(0,.065),(1,.033)],'605044',8)
-            for i in range(3):
-                u,v=cos(tau*i/3),sin(tau*i/3)
-                limb((.997*u,.997*v,z-.36),(.047*u,.047*v,z+1.64),[(0,.046),(1,.038)],'846440')
-            cyl(0,0,z+.68,.074,1.5,'315f55',8)
-            for k in range(3):cyl(0,0,z+1.41+k*.065,.106,.045,'383f37',9)
-        with material('Foliage'):
+        with placement(0,0,z):craft.stays()
+        craft.plant(.02,-.02,z+2.08,4,1.974,1.65)
+        with material('Timber'):
             for j in range(9):
                 u,v=cos(j*2.4),sin(j*2.4)
                 h=z+2.38+.18*j
                 limb((.02,-.02,z+1.66+j*.179),(u*.78,v*.78,h),[(0,.024),(1,.007)],'554637')
-                for i in [-1,0,1]:
-                    oval(.71*u+i*.26*v,.71*v-i*.26*u,h+.15*i,.414,.33,.316,r.choice(['54753d','698146','415532']),7,4)
+                with material('PlantHull'):
+                    for i in [-1,0,1]:
+                        oval(.71*u+i*.26*v,.71*v-i*.26*u,h+.15*i,.414,.33,.316,r.choice(['54753d','698146','415532']),7,4)
 
 def paths():
     group('星湖 · 环湖步道')
@@ -208,20 +212,10 @@ def garden():
                 u=-8.85+j*.701
                 v=.54+.666*u+.329*sin(.64*u)
                 with material('Paving'):
-                    box(u,v,.046,.593,1.114,.121,r.choice(['524e45','5d574e','6c6354']),.567+.151*cos(.64*u))
+                    craft.stepping_stone(u,v,.567+.151*cos(.64*u),r.choice(['524e45','5d574e','6c6354']),j)
             # Seat the whole round pad above the edge of the crossing footpath.
             with placement(2.8,1.03,.056,.18):
-                turn(0,0,0,[(0,.245),(.085,.271),(.15,.186),(.297,.106),(.498,.107),(.614,.209),(.67,.258)],'999989',14)
-                turn(0,0,.661,[(0,.572),(.062,.664),(.147,.664),(.163,.632)],'c9c4ac',24)
-                cyl(0,0,.829,.607,.016,'dcd3bc',24)
-                for x,y in ring(0,0,1.08,4,off=.474):
-                    turn(x,y,0,[(0,.205),(.048,.22),(.129,.169),(.253,.192),(.341,.153),(.398,.197),(.445,.204)],'aaa79b',14)
-                    cyl(x,y,.474,.233,.065,'d0cebf',14)
-                cyl(0,0,.014,1.76,.125,'aaa28e',36)
-                with material('SnowCap'):
-                    oval(0,0,.847,.626,.626,.046,'e2e7eb',20,5)
-                    for u,v in ring(0,0,1.08,4,off=.474):
-                        oval(u,v,.508,.23,.227,.042,'e6eaee',10,4)
+                craft.round_table()
         for u,v in [(-5.54,-.31),(-4.33,.18),(-2.11,2.53),(.37,3.72),(1.47,-1.49),
                     (4.6,-1.63),(5.69,1.91),(-.369,-2.73),(-4.75,-4.95),(6.54,-4.88),
                     (4.96,3.97),(-8.6,.021),(-6.51,2.99),(-10.75,4.1),(-2.58,5.88)]:
@@ -229,8 +223,10 @@ def garden():
         with material('Foliage'):
             for u,v in [(-2.6,1.46),(-1.41,5.08),(2.11,5.892),(5.53,4.97),(6.65,4.81),(7.52,1.11)]:
                 cyl(u,v,.42,.088,.888,'584a38',7)
-                for j in range(5):
-                    oval(u,v,.63+j*.34,.539-.085*j,.49-.076*j,.534,'365738',7,4)
+                craft.plant(u,v,.146,3,2.319,1.01)
+                with material('PlantHull'):
+                    for j in range(5):
+                        oval(u,v,.63+j*.34,.539-.085*j,.49-.076*j,.534,'365738',7,4)
                 for i in range(91):
                     a=i*2.4
                     t=i/91
@@ -239,6 +235,7 @@ def garden():
                               ['334828','234731','436037','4b703c'],6)
             # Rust-coloured leaves at the path's outer bend.
             for u,v in [(1.88,-1.9),(-6.68,.053),(7.38,.919)]:
+                craft.plant(u,v,2.04,5,3.068,2.847)
                 cyl(u,v,1.46,.106,2.93,'56473c',8)
                 for i in range(13):
                     a=2.39996*i
@@ -246,8 +243,9 @@ def garden():
                     h=2.68+i*.135
                     beam((u,v,1.55+i*.092),(x,y,h),.066,'4c3830')
                     for j in range(4):
-                        oval(x+.472*cos(j*1.63),y+.465*sin(j*1.63),h+.29*j,.46,.417,.302,
-                             r.choice(['8f4527','985124','a9592c','973729','76352a']),6,3)
+                        with material('PlantHull'):
+                            oval(x+.472*cos(j*1.63),y+.465*sin(j*1.63),h+.29*j,.46,.417,.302,
+                                 r.choice(['8f4527','985124','a9592c','973729','76352a']),6,3)
                         for b in range(8):
                             angle=b*2.4
                             leaf_tuft(x+.472*cos(j*1.63)+.37*cos(angle),y+.465*sin(j*1.63)+.37*sin(angle),

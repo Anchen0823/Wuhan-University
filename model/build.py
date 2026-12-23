@@ -71,6 +71,7 @@ west_road.build()
 west_context.build()
 trees.templates()
 star_trees.templates()
+(ROOT/'src'/'planting.json').write_text(json.dumps(starpark.craft.crowns,separators=(',',':'))+'\n','utf8')
 with open(O/'architecture.dat','rb') as fh:geom.meshes.update(pickle.load(fh))
 geom.realize()
 del geom.meshes

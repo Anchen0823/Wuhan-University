@@ -161,12 +161,8 @@ def pavilion(n,angle,park=False):
                         box(j*width*.29,.113*side,2.58,.122,.029,.097,contrast)
                     beam((side*(width*.5-.1),0,2.113),(side*(width*.5-.43),0,2.422),.127,'603624')
                 if park and i!=1:
-                    box(0,0,.435,width,.447,.1,'894c32')
-                    box(0,-.28,.901,width,.093,.09,'7b462e')
-                    for j in range(10):
-                        u=width*(j/10-.45)
-                        beam((u,-.17,.47),(u,-.28,.89),.049,'795038')
-                    for j in [-1,1]:box(j*width*.31,0,.23,.095,.288,.46,'664431')
+                    from grove_craft import railing
+                    railing(width)
         if n==6:ceiling(cols,angle)
         beam((0,0,3.1),(0,0,4.38),.218,'643723')
         for s in [1,.69,.36]:
