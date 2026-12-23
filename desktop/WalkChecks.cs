@@ -242,7 +242,10 @@ sealed partial class CampusWindow
             ("south", "?season=spring#zhuyuan/walk", false),
             ("grandstand", "?season=spring#zhuyuan/detail", false),
             ("trackside", "?season=spring#zhuyuan/walk@-383,14.854,1111,-367,17.7,1107,43", true),
+            ("runners", "?season=spring#zhuyuan/walk@-377.92,14.854,1100.31,-373.81,14.18,1099.03,59", false),
+            ("practice", "?season=spring#zhuyuan/walk@-401.9,14.854,1173.94,-403.77,14.1,1169.7,55", true),
             ("north", "?season=winter#zhuyuan/walk", false),
+            ("winter-field", "?season=winter#zhuyuan/walk@-432.11,14.854,1157.4,-434.5,14.1,1151.3,54", false),
             ("net", "?season=winter#zhuyuan/walk@-381.26,16.58,1194.17,-346,13.44,1128,49", false),
             ("snow-track", "?season=winter#zhuyuan/walk@-417.8,14.842,1190.45,-413,13.25,1187.24,63", false),
             ("lane", "?season=spring#zhuyuan/walk@-449.5,14.85,1146,-455,13.07,1154,63", false),
@@ -277,12 +280,24 @@ sealed partial class CampusWindow
                   const p=window.campusProbe
                   const gl=document.querySelector('canvas').getContext('webgl2')
                   return {pose:p.current.pose,above:p.support,free:p.free,season:document.body.dataset.season,shaderErrors:p.shaderErrors,
-                          glError:gl.getError(),quality:document.body.dataset.quality}
+                          glError:gl.getError(),quality:document.body.dataset.quality,athletes:p.athletes}
                 })()
                 """);
             var gpuCheck=JsonSerializer.Deserialize<JsonElement>(state);
             if(gpuCheck.GetProperty("glError").GetInt32()!=0 || gpuCheck.GetProperty("shaderErrors").GetArrayLength()>0)
                 throw new InvalidOperationException($"WebGL error at {file}: {state}");
+            if (name is "practice" or "winter-field" or "south")
+            {
+                var activity=gpuCheck.GetProperty("athletes");
+                if(activity.GetProperty("visible").GetInt32()<2||
+                   activity.GetProperty("season").GetInt32()!=(name=="winter-field"?1:0))
+                    throw new InvalidOperationException($"No activity at {file}: {state}");
+                if(name=="practice"&&!activity.GetProperty("reduce").GetBoolean())
+                {
+                    await core.ExecuteScriptAsync("window.beforeRun=campusProbe.athletes.lead");
+                    await Expect("Math.hypot(...campusProbe.athletes.lead.map((v,i)=>v-window.beforeRun[i]))>.38");
+                }
+            }
             if (!walk)
             {
                 results.Add(JsonSerializer.SerializeToElement(new {file, start=JsonSerializer.Deserialize<JsonElement>(state)}));

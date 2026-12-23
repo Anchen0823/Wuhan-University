@@ -26,6 +26,7 @@ npm.cmd run client
 - [庭院构建](../model/c4/README.md) 包含 Blender 重建流程。改动已有模型或脚本后，需要重新导出对应的运行资源再构建客户端。
 - `public/surfaces/` 内含预生成材质。重建这些纹理需要[材质清单](../model/c4/textures.json)对应的 CC0 缓存以及现有的 `public/c4/maps.bin`，执行 `npm.cmd run pack:surfaces`。脚本检查来源散列，再把亮度与两个方向的微小坡度压入同一张纹理。客户端会在加载全校时载入它们。
 - 近景使用 [arbor.js](../src/arbor.js) 和 [leaves.js](../src/leaves.js) 按原始树表生成枝干和叶簇。树种与密度是视效近似。Blender 工程保留独立可编辑的原树木。岸边树、桥与亭参与实时倒影。
+- 竹园近景按季节切换[课间活动](../src/people/athletics.js)，远景沿用 Blender 静态模型。人物是程序生成的虚构成年人，运动、人数和衣着只用于表现尺度和氛围。系统启用减少动态效果时会停在静态姿势。`node model/athletics-check.mjs` 检查弯道接缝、关节长度、鞋底接触、篮球回弹和迎面避让。
 - `docs/` 保留既有网页快照，客户端构建流程不会部署到 Pages。
 
 ## 验证

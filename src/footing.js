@@ -37,6 +37,7 @@ export function footing(terrain){
  }
  function* build(mesh){
   const name=mesh.name,kind=mesh.material.name
+  if(name.startsWith('竹园操场')&&name.includes('课间'))return
   const water=kind==='Pond'
   if(!water&&(!buildings.test(name)||!solids.has(kind)))return
   const field=kind==='Track'&&name.startsWith('竹园操场')

@@ -20,7 +20,7 @@ import {season,lakeside,pondReflection,accents} from './xinghu.js'
 import {courtyard,local} from './c4/frame.js'
 import {createDistrict} from './c4/runtime.js'
 import {courtPanel} from './c4/panel.js'
-let district,campus,baseReady=false,action=0,waiting=false,probe
+let district,campus,sports,baseReady=false,action=0,waiting=false,probe
 let effect,reflect,rain,illuminate,stream,trail,walker,range,heading=0,tilt=0,offTrail=false
 const snowCaps=[]
 function bench(phase){
@@ -52,6 +52,7 @@ function draw(idle=false){
  }
  if(!inside){
   bench('outdoor')
+  sports?.draw(camera,season.value)
   range.update(camera.position,walking&&camera.position.y<70)
   dome.position.copy(camera.position)
   reflect?.(camera,idle)
@@ -484,7 +485,7 @@ function frame(now){
   draw();projectPins();highlight()
   if(baseReady&&!district.inside&&!tween&&(modified||mode==='route'))stream.move(controls.target.x,-controls.target.z,controls.radius)
   dirty=district.door.fading
- }else if(!reduce&&!district.inside&&reflect?.tick(now))draw(true)
+ }else if(!reduce&&!district.inside&&(reflect?.tick(now)||sports?.tick(now)))draw(true)
 }
 function focusPoint(hit){
  if(!hit)return
@@ -679,12 +680,18 @@ async function setup(){
   bench(key+'Decoded')
   plantings=trees
   const batch=[],prototypes=new Map()
-  let pond
+  let pond,athletes,trackFloor
    glb.scene.updateMatrixWorld(true)
    glb.scene.traverse(o=>{
     if(!o.isMesh)return
     if(o.name.startsWith('Grove_')){o.material=treeMaterial;prototypes.set(o.name,o);o.visible=false;return}
-    if(o.name.startsWith('竹园操场')&&o.material.name==='Track')paintField(o,renderer,district.lite)
+    if(o.name.startsWith('竹园操场')){
+     if(o.name.includes('课间')){athletes=o;return}
+     if(o.material.name==='Track'){
+      paintField(o,renderer,district.lite)
+      trackFloor=new T.Box3().setFromObject(o,true).max.y
+     }
+    }
     const m=o.material
     if(!applied.has(m)){
      surface(m,m.name==='Foliage')
@@ -705,6 +712,12 @@ async function setup(){
     batch.push(o)
    })
    scene.add(glb.scene)
+   if(athletes&&Number.isFinite(trackFloor)){
+    try{
+     const {athletics}=await import('./people/athletics.js')
+     sports=athletics(scene,athletes,district.lite,reduce,trackFloor,!!window.__WHU_VERIFY__)
+    }catch(error){console.warn('Using still figures',error)}
+   }
    if(pond)reflect=pondReflection(pond,scene,renderer,district.lite||low(),batch)
   bench(key+'Attached')
   if(prototypes.size)shrubAtlas=await plant(prototypes,trees,ready&&!baseReady?nextFrame:null)||shrubAtlas
@@ -840,6 +853,7 @@ async function setup(){
   const samples=[]
   probe=window.campusProbe={
    samples,shaderErrors,bench:{},
+   get athletes(){return sports?.state()},
    get transition(){return district.door.progress},
    submit(){
     if(!this.recording)return
