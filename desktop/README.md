@@ -39,6 +39,8 @@ if ($run.ExitCode -ne 0) { throw '请检查 output/desktop/verification/error.tx
 Get-Content -LiteralPath 'output/desktop/verification/client.json' -Encoding UTF8
 ```
 
-记录包括启动耗时、显卡、首屏资源、缺失请求、两档画质截图、四个路线点、无按键鼠标环顾和多地点的短时行走采样。采样统计提交到画布的绘制次数，实际显示帧率受设备、分辨率和刷新率限制。
+记录包括启动耗时、显卡、首屏资源、缺失请求、两档画质截图、四个路线点、无按键鼠标环顾、指针锁定与释放、东门首过、切季时的相机一致性以及多地点的短时行走采样。采样统计提交到画布的绘制次数，实际显示帧率受设备、分辨率和刷新率限制。
 
-`npm.cmd run check:walk` 可单独复测路线。它直接读取打包用的网格和庭院高程，检查整条坡道、双向过桥、看台、台阶与院门，核对视线离地高度。加上 `-- --report` 可查看各机位及通行数据。测试采用模型坐标，不代表测绘值。
+只复测东门衔接时，将上方的 `-ArgumentList '--verify'` 改成 `-ArgumentList '--verify','--gates'`。它从精细档春日和流畅档雪暮的同一位置快走，分别输出 `exit-full.json`、`exit-lite.json`。记录中的 `cold` 表示当前页面尚未接入全校网格，WebView2 和驱动仍可能有缓存。完整自检同时包含这两段记录。
+
+`npm.cmd run check:walk` 可单独复测路线。它直接读取打包用的网格和庭院高程，检查整条坡道、双向过桥、看台、台阶与院门，核对视线离地高度。加上 `-- --report` 可查看各机位及通行数据。`npm.cmd run check:walk -- --stress` 按 16、30、75、165 帧每秒的时间步，模拟快走、反向、急停和低头行走。这些检查采用模型坐标，不能作为实地测量结果。

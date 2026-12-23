@@ -7,7 +7,7 @@ import {NodeIO} from '@gltf-transform/core'
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions'
 import {MeshoptDecoder} from 'meshoptimizer'
 import * as T from 'three'
-import {spatialIndex} from '../src/terrain.js'
+import {spatialIndex,prepareIndex} from '../src/terrain.js'
 import {fieldPlane} from '../src/field.js'
 import {readCourt} from '../src/c4/geometry.js'
 import {walker} from '../src/c4/walk.js'
@@ -47,9 +47,12 @@ async function load(file){
  }
  return list
 }
-const index=spatialIndex(await load('campus'),new T.PerspectiveCamera())
+const initial=[...await load('campus'),...await load('zones/west'),...await load('zones/info')]
+const camera=new T.PerspectiveCamera()
+const index=process.argv.includes('--stress')
+ ?await prepareIndex(initial,camera,()=>Promise.resolve()):spatialIndex(initial,camera)
 index.trunks(await json('public/groves.json'))
-for(const zone of ['west','lake','street','track','info'])index.append(await load('zones/'+zone))
+for(const zone of ['lake','street','track'])index.append(await load('zones/'+zone))
 const fmt=x=>Number(x.toFixed(3))
 const verbose=process.argv.includes('--report')
 function report(x,z,y){

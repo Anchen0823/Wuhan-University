@@ -7,10 +7,33 @@ export const cloud=maps.sky
 export const weathering=maps.patina
 export const bootPrint=maps.pressure
 
-export async function loadSurfaces(renderer,lite){
- const loader=new T.TextureLoader()
- await Promise.all(Object.entries(maps).map(async([key,uniform])=>{
-  const t=await loader.loadAsync('./surfaces/'+key+'.webp')
+// Standing in the court only needs one small winter mask. Share an
+// in-flight request with the gate preloader when leaving the court.
+const requests=new Map()
+function loadMap(key,renderer,lite){
+ if(requests.has(key))return requests.get(key)
+ const src='./surfaces/'+key+'.webp'
+ const load=async()=>{
+  if(typeof createImageBitmap==='function'){
+   try{
+    const file=await fetch(src)
+    if(!file.ok)throw Error('Material '+key+' unavailable')
+    // Decode off the render thread. ImageBitmap bypasses WebGL unpack
+    // flags, so do the orientation and colour handling here.
+    const bitmap=await createImageBitmap(await file.blob(),{
+     imageOrientation:key==='sky'||key==='cover'?'none':'flipY',
+     premultiplyAlpha:'none',colorSpaceConversion:'none',
+     ...(key==='cover'&&lite?{resizeWidth:3072,resizeHeight:1280,resizeQuality:'high'}:{})
+    })
+    const t=new T.Texture(bitmap)
+    t.flipY=false
+    t.needsUpdate=true
+    return t
+   }catch{/* Keep the image path on WebViews without bitmap decoding. */}
+  }
+  return new T.TextureLoader().loadAsync(src)
+ }
+ const task=load().then(t=>{
   t.wrapS=T.RepeatWrapping
   if(key==='sky'){
    t.colorSpace=T.SRGBColorSpace
@@ -22,8 +45,23 @@ export async function loadSurfaces(renderer,lite){
    t.wrapT=T.RepeatWrapping
    t.anisotropy=Math.min(lite?2:6,renderer.capabilities.getMaxAnisotropy())
   }
-  uniform.value=t
- }))
+  maps[key].value=t
+ }).catch(error=>{requests.delete(key);throw error})
+ requests.set(key,task)
+ return task
+}
+export const loadPressure=(renderer,lite)=>loadMap('pressure',renderer,lite)
+export const loadSurfaces=(renderer,lite)=>Promise.all(Object.keys(maps).map(k=>loadMap(k,renderer,lite)))
+
+// Decode WebP ahead of time and spread the one-time GPU uploads over the
+// approach, especially the large ground-contact atlas.
+export async function primeSurfaces(renderer,nextFrame,extra){
+ const surfaces=Object.values(maps).map(m=>m.value).concat(extra)
+ for(const t of new Set(surfaces)){
+  if(!t)continue
+  await nextFrame()
+  renderer.initTexture(t)
+ }
 }
 
 // Base colour always comes from the model, including painted pitch lines.

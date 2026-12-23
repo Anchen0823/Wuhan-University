@@ -16,6 +16,26 @@ export function contact(renderer,scene,camera){
  ao.renderToScreen=true
  const size=new T.Vector2()
  return {
+  prepare(){
+   // Compile against the *linear* target that N8AO will actually bind,
+   // in parallel with the courtyard walk. Restore before yielding.
+   const old=renderer.getRenderTarget()
+   const compiling=[]
+   const ortho=new T.OrthographicCamera()
+   const quad=new T.Scene()
+   const geometry=new T.BufferGeometry()
+   for(const pass of [ao.depthDownsampleQuad,ao.effectShaderQuad,ao.poissonBlurQuad,ao.accumulationQuad]){
+    if(pass?.material)quad.add(new T.Mesh(geometry,pass.material))
+   }
+   try{
+    renderer.setRenderTarget(ao.beautyRenderTarget)
+    compiling.push(renderer.compileAsync(scene,camera),renderer.compileAsync(quad,ortho))
+   }finally{renderer.setRenderTarget(old)}
+   const output=new T.Scene()
+   output.add(new T.Mesh(geometry,ao.effectCompositerQuad.material))
+   compiling.push(renderer.compileAsync(output,ortho))
+   return Promise.all(compiling).finally(()=>geometry.dispose())
+  },
   resize(){
    renderer.getDrawingBufferSize(size)
    ao.setSize(size.x,size.y)

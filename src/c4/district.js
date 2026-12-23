@@ -1,16 +1,20 @@
 import * as T from 'three'
+import {shelterSnow} from './roof-snow.js'
+import {bootPrint} from '../surface-kit.js'
+import {wheelTracks} from './east-road.js'
 import {download} from '../request.js'
 import {placement,inverse} from './frame.js'
 import {walker} from './walk.js'
 import {readCourt} from './geometry.js'
 import {plateNames,readMaps} from './maps.js'
 import vertexShader from './court.vert?raw'
-import fragmentShader from './court.frag?raw'
+import fragment from './court.frag?raw'
+const fragmentShader=fragment.replace('/*roadSnow*/',wheelTracks)
 
 const assets=__COURT_ASSETS__
 const surface={
  Ground:1,North:2,South:3,DrapeN:4,DrapeS:5,Pane:6,Showcase:7,Interior:8,Glazing:9,
- Leaves:10,Bark:11,Litter:12,Enamel:13,Aluminium:13,Pipe:13,Cycle:13,Metalwork:13,Type:14,Bitumen:15,Meadow:15
+ Leaves:10,Bark:11,Litter:12,Enamel:13,Aluminium:13,Pipe:13,Cycle:13,Metalwork:13,Type:14,Bitumen:15,Meadow:17
 }
 async function geometry(bytes){
  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
@@ -59,7 +63,7 @@ export async function loadCourt(scene,renderer,lite,progress){
  const view=new T.Matrix4(),eye=new T.Vector3(),axes=new T.Matrix3()
  const viewport=new T.Vector2(),canvasSize=new T.Vector2()
  const mirror=lite?null:new T.WebGLRenderTarget(1,1)
- const uniforms={...textures,eye:{value:eye},axes:{value:axes},canvasSize:{value:canvasSize},
+ const uniforms={...textures,cold:{value:false},pressure:bootPrint,eaves:{value:[]},eye:{value:eye},axes:{value:axes},canvasSize:{value:canvasSize},
   viewport:{value:viewport},sun:{value:new T.Vector3().fromArray(meta.sun)},
   mirror:{value:null},reflected:{value:false},usePlane:{value:false},linearTarget:{value:false}}
  const materials=new Map()
@@ -75,11 +79,12 @@ export async function loadCourt(scene,renderer,lite,progress){
   materials.set(key,result)
   return result
  }
- const floor=[]
- let paving
+ const floor=[],snow=[]
+ let paving,panes
  for(const part of meta.parts){
   const {position,color,light,indices}=decode(part)
   if(part.m==='Ground'&&part.core)paving={position,indices}
+  if(part.m==='Showcase'&&part.core)panes=position
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.BufferAttribute(position,3))
   g.setAttribute('pigment',new T.BufferAttribute(color,3,true))
@@ -89,13 +94,21 @@ export async function loadCourt(scene,renderer,lite,progress){
   const mesh=part.i.length?new T.InstancedMesh(g,mat,part.i.length):new T.Mesh(g,mat)
   part.i.forEach((m,i)=>mesh.setMatrixAt(i,new T.Matrix4().set(...m,0,0,0,1)))
   mesh.name='C4 / '+part.m
+  if(part.m==='SnowCap')snow.push(mesh)
   mesh.renderOrder=kind
   mesh.castShadow=part.core&&['North','South','Paint','Reveal','Metalwork'].includes(part.m)
-  if([1,12,15].includes(kind)||part.m==='Chisel'||part.m==='Paving')floor.push(mesh)
+  if([1,12,15,17].includes(kind)||part.m==='Chisel'||part.m==='Paving')floor.push(mesh)
   const group=part.core?core:backdrop
   // The polished concrete has a separate grade, also used by the walker.
   group.add(mesh)
  }
+ const cap=shelterSnow(panes)
+ uniforms.eaves.value=cap.eaves
+ const white=new T.Mesh(cap.geometry,material(16))
+ white.name='C4 / Canopy snow'
+ white.renderOrder=5
+ core.add(white)
+ snow.push(white)
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.BufferAttribute(new Float32Array(9),3))
  const sky=new T.Mesh(g,material(-1))
@@ -105,11 +118,13 @@ export async function loadCourt(scene,renderer,lite,progress){
 
  const normal=new T.Vector3(.0012964,.044045,.999028).normalize()
  const col=new T.Vector3()
- function update(camera,inside,near,linear){
+ function update(camera,inside,near,linear,winter,layer=null){
   const parent=inside?room:scene
   if(core.parent!==parent)parent.add(core)
   core.visible=inside||near
   if(!core.visible)return
+  uniforms.cold.value=winter
+  for(const o of snow)o.visible=winter
   camera.updateMatrixWorld()
   view.multiplyMatrices(inverse,camera.matrixWorld)
   eye.setFromMatrixPosition(view)
@@ -142,6 +157,7 @@ export async function loadCourt(scene,renderer,lite,progress){
    axes.setFromMatrix4(view)
    for(let i=6;i<9;i++)axes.elements[i]*=-1
   }
+  renderer.setRenderTarget(layer)
   renderer.render(room,camera)
  }
  return {update,walker:walker(meta,paving)}

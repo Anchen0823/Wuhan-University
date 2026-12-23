@@ -26,6 +26,17 @@ sealed partial class CampusWindow
         await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, output);
     }
 
+    async Task VerifyGates()
+    {
+        await Expect("document.body?.dataset.ready==='true' && window.campusProbe?.settled");
+        await CheckFirstExit();
+        await core.ExecuteScriptAsync("document.getElementById('quality').click()");
+        await Expect("document.body?.dataset.quality==='lite' && campusProbe.settled");
+        await CheckFirstExit(true);
+        await core.ExecuteScriptAsync("document.getElementById('quality').click()");
+        await Expect("document.body?.dataset.quality==='full' && campusProbe.settled");
+    }
+
     async Task Verify()
     {
         var outputPath = Path.Combine(evidence, "client.json");
@@ -45,6 +56,8 @@ sealed partial class CampusWindow
             })()
             """);
         await Task.Delay(540);
+        var startupErrors=await core.ExecuteScriptAsync("window.campusProbe.shaderErrors");
+        if (startupErrors!="[]") throw new InvalidOperationException("Court shader error: "+startupErrors);
         await Snapshot("arrival");
         await CheckLook();
         var pointerCapture = await CheckCapture();
@@ -82,6 +95,7 @@ sealed partial class CampusWindow
                        p95ms:durations[Math.floor(durations.length*.95)]}
             })()
             """);
+        await CheckSeasonSwitch();
         var gateTransition = await CheckFirstExit();
         await core.ExecuteScriptAsync("document.getElementById('reset').click();document.getElementById('angles').click()");
         await Expect("document.getElementById('newCourt').naturalWidth>0&&document.getElementById('oldCourt').naturalWidth>0");
@@ -136,6 +150,7 @@ sealed partial class CampusWindow
         await Expect("document.body?.dataset.quality==='lite' && document.body.classList.contains('walking')");
         await Task.Delay(500);
         await Snapshot("lite");
+        var liteTransition = await CheckFirstExit(true);
         await InspectDistricts(scenes, true);
         await Jump("#c4/walk");
         await core.ExecuteScriptAsync("document.getElementById('share').click();document.querySelector('#savedViews button').click()");
@@ -152,7 +167,7 @@ sealed partial class CampusWindow
             File.GetLastWriteTimeUtc(path) >= run.AddSeconds(-1) && new FileInfo(path).Length > 4096).Count();
         var result = new {
             startupMs, movement = JsonSerializer.Deserialize<JsonElement>(motion), device = JsonSerializer.Deserialize<JsonElement>(device),
-            resources=files.Count, initialRequests, pointerCapture, gateTransition, shots, saves, missing, scenes,
+            resources=files.Count, initialRequests, pointerCapture, gateTransition, liteTransition, shots, saves, missing, scenes,
             loaded= requests.Distinct().OrderBy(s=>s).ToArray()
         };
         File.WriteAllText(outputPath, JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));

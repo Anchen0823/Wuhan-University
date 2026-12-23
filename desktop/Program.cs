@@ -12,7 +12,7 @@ static class Program
     static int Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
-        using var campus = new CampusWindow(args.Contains("--verify"));
+        using var campus = new CampusWindow(args.Contains("--verify"), args.Contains("--gates"));
         Application.Run(campus);
         return campus.ExitStatus;
     }
@@ -39,7 +39,7 @@ sealed partial class CampusWindow : Form
     bool full;
     public int ExitStatus { get; private set; }
 
-    public CampusWindow(bool verify)
+    public CampusWindow(bool verify, bool gates)
     {
         this.verify = verify;
         Text = Caption;
@@ -61,7 +61,8 @@ sealed partial class CampusWindow : Form
             try
             {
                 await StartCampus();
-                if (verify) await Verify();
+                if (verify && gates) await VerifyGates();
+                else if (verify) await Verify();
             }
             catch (Exception error)
             {
@@ -111,7 +112,7 @@ sealed partial class CampusWindow : Form
             "Object.defineProperty(window,'__WHU_LOCAL__',{value:true})");
         if (verify) await core.AddScriptToExecuteOnDocumentCreatedAsync(
             "Object.defineProperty(window,'__WHU_VERIFY__',{value:true})");
-        core.Navigate(Origin + "/index.html");
+        core.Navigate(Origin + "/index.html" + (verify ? "?quality=full" : ""));
         web.Focus();
     }
 

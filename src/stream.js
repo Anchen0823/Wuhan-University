@@ -38,7 +38,7 @@ const idle=fn=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:950}):
 
 // One promise per asset, including jumps to a district already in flight.
 // Attach each GLB exactly once. A failed district never takes down the base.
-export function streamCampus(attach,notice){
+export function streamCampus(attach,notice,byCourt=()=>false){
  // Load the GLB parser and meshopt decoder only when the map is needed.
  const pending=new Map(),done=new Set(),failed=new Set()
  let trees,active,queue=[],busy=false
@@ -53,7 +53,7 @@ export function streamCampus(attach,notice){
   if(done.has(key))return Promise.resolve()
   if(!pending.has(key)){
    const task=fetchAsset(key,onProgress).then(async file=>{
-    if(key!=='groves')attach(file,await trees)
+    if(key!=='groves')await attach(file,await trees,key)
     done.add(key)
     failed.delete(key)
     return key==='groves'?file:undefined
@@ -68,7 +68,9 @@ export function streamCampus(attach,notice){
   if(needed(active).includes(key))notice('此区域加载失败，重新点选可重试')
  }
  function pump(){
-  if(busy||saveData||!queue.length)return
+  // The lake and shops are hundreds of metres beyond the dormitory.
+  // Keep the queue and resume it on approach or explicit navigation.
+  if(busy||saveData||!queue.length||active==='west'&&byCourt())return
   busy=true
   idle(async()=>{
    const key=queue.shift()
@@ -121,6 +123,7 @@ export function streamCampus(attach,notice){
   select(place){focus(district(place))},
   suspend(){queue=[]},
   move(x,y,distance){
+   if(queue.length&&!busy)pump()
    const key=distance>1400?'all':region(x,y)
    if(key!==active&&needed(key).some(k=>!done.has(k)&&!failed.has(k)))focus(key)
   }

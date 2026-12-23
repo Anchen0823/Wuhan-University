@@ -35,7 +35,7 @@ export function footing(terrain){
    segment(center,center,z-.15,z+2.5,Math.min(.29,h*.015))
   }
  }
- function append(mesh){
+ function* build(mesh){
   const name=mesh.name,kind=mesh.material.name
   const water=kind==='Pond'
   if(!water&&(!buildings.test(name)||!solids.has(kind)))return
@@ -47,9 +47,13 @@ export function footing(terrain){
   const {index,attributes:{position}}=mesh.geometry
   const v=new Float32Array(position.count*3)
   const a=new Vector3(),b=new Vector3(),c=new Vector3()
-  for(let i=0;i<position.count;i++)a.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld).toArray(v,3*i)
+  for(let i=0;i<position.count;i++){
+   if(i&&!(i%12288))yield
+   a.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld).toArray(v,3*i)
+  }
   const ix=index?.array
   for(let i=0,n=ix?.length??position.count;i<n;i+=3){
+   if(i&&!(i%12288))yield
    const ia=3*(ix?ix[i]:i),ib=3*(ix?ix[i+1]:i+1),ic=3*(ix?ix[i+2]:i+2)
    const lo=Math.min(v[ia+1],v[ib+1],v[ic+1])
    if(lo>23)continue
@@ -103,5 +107,6 @@ export function footing(terrain){
   }
   return false
  }
- return {append,trunks,floorAt,blocked}
+ function append(mesh){for(const _ of build(mesh)){}}
+ return {append,build,trunks,floorAt,blocked}
 }

@@ -87,14 +87,56 @@ sealed partial class CampusWindow
         return result;
     }
 
-    async Task<JsonElement> CheckFirstExit()
+    async Task CheckSeasonSwitch()
     {
-        await Jump("?season=spring#c4/walk@-978.86,15.36,1157.83,-962.86,15.36,1157.51,55");
+        // Key release starts a short deceleration. Measure the same static
+        // pose on each side of the switch, after both feet have settled.
+        await Expect("window.campusProbe.stopped");
+        await core.ExecuteScriptAsync("""
+            window.warmFloor=campusProbe.support
+            window.warmPose=campusProbe.current.pose
+            document.getElementById('season').click()
+            """);
+        foreach (var next in new[] { "winter", "spring" })
+        {
+            await Expect($"document.body.dataset.season==='{next}' && campusProbe.stopped");
+            var diff=await core.ExecuteScriptAsync("""
+                ({view:document.body.dataset.view, angles:!document.getElementById('angles').hidden,
+                foot:Math.abs(window.warmFloor-campusProbe.support),
+                pose:Math.max(...window.warmPose.map((v,i)=>Math.abs(v-campusProbe.current.pose[i])))})
+                """);
+            var value=JsonSerializer.Deserialize<JsonElement>(diff);
+            if (value.GetProperty("view").GetString()!="courtyard" || !value.GetProperty("angles").GetBoolean() ||
+                value.GetProperty("foot").GetDouble()>=.0001 || value.GetProperty("pose").GetDouble()>=.0001)
+                throw new InvalidOperationException($"Camera moved during {next} switch: {diff}");
+            if (next=="winter") await core.ExecuteScriptAsync("document.getElementById('season').click()");
+        }
+        if (requests.Any(x => x.EndsWith(".glb"))) throw new InvalidOperationException("Season switch requested the campus.");
+    }
+
+    async Task<JsonElement> CheckFirstExit(bool lite=false)
+    {
+        await Jump("?season="+(lite?"winter":"spring")+"#c4/walk@-978.86,15.36,1157.83,-962.86,15.36,1157.51,55");
         await core.ExecuteScriptAsync("""
             (()=>{
               const p=window.campusProbe
               const x=window.crossing={cold:document.body.dataset.campus!=='ready',start:performance.now()}
               p.samples.length=0;p.recording=true
+              // Time driver calls in this disposable verification view only.
+              const gl=document.querySelector('canvas').getContext('webgl2')
+              const methods=['bufferData','texSubImage2D','texImage2D','texStorage2D','generateMipmap','getProgramParameter',
+                 'linkProgram','getShaderParameter','useProgram','getUniformLocation','drawElements','drawElementsInstanced']
+              const calls=[],saved={}
+              for(const k of methods){
+                 const f=gl[k].bind(gl)
+                 saved[k]=f
+                 gl[k]=(...args)=>{
+                    const at=performance.now(),result=f(...args)
+                    const ms=performance.now()-at
+                    if(ms>4)calls.push([k,Math.round(at-x.start),Math.round(ms)])
+                    return result
+                 }
+              }
               dispatchEvent(new KeyboardEvent('keydown',{key:'w',shiftKey:true}))
               function release(){
                 if(x.done)return
@@ -103,12 +145,24 @@ sealed partial class CampusWindow
                 p.recording=false
                 const h=p.samples.map(v=>v[1])
                 x.min=Math.min(...h);x.max=Math.max(...h)
-                x.frames=h.length;x.done=true
+                const dt=p.samples.slice(1).map(([t],i)=>t-p.samples[i][0]).sort((a,b)=>a-b)
+                x.frames=h.length;x.p95ms=dt[Math.floor(.95*dt.length)];x.worstMs=dt.at(-1)
+                x.slowest=p.samples.slice(1).map(([t,y,tri,calls,step,state],i)=>
+                   [Math.round(t-x.start),+(t-p.samples[i][0]).toFixed(1),step,state,calls])
+                    .sort((a,b)=>b[1]-a[1]).slice(0,8)
+                x.stages=Object.fromEntries(Object.entries(p.bench).map(([k,v])=>[k,Math.round(v-x.start)]))
+                Object.assign(gl,saved)
+                x.slowCalls=calls.sort((a,b)=>b[2]-a[2]).slice(0,10)
+                x.shaders=p.shaderErrors.length
+                x.done=true
               }
               function tick(){
                 if(x.done)return
                 const [east]=p.current.pose
-                if(!x.ready&&document.body.dataset.campus==='ready')x.ready=[east,performance.now()-x.start]
+                const at=[east,performance.now()-x.start]
+                if(!x.ready&&document.body.dataset.campus==='ready')x.ready=at
+                if(p.transition>0&&p.transition<1)x.blended=(x.blended||0)+1
+                if(p.transition===1&&!x.integrated)x.integrated=at
                 if(p.current.mode==='route'&&p.current.offTrail&&east>-967.31){
                   x.crossed=true;release()
                 }else requestAnimationFrame(tick)
@@ -119,10 +173,15 @@ sealed partial class CampusWindow
             """);
         await Expect("window.crossing?.done && campusProbe.settled");
         var result=JsonSerializer.Deserialize<JsonElement>(await core.ExecuteScriptAsync("crossing"));
-        if (!result.TryGetProperty("crossed",out _) || result.GetProperty("min").GetDouble()<1.48 ||
+        File.WriteAllText(Path.Combine(evidence, lite?"exit-lite.json":"exit-full.json"),
+            JsonSerializer.Serialize(result,new JsonSerializerOptions { WriteIndented = true }));
+        if (result.GetProperty("shaders").GetInt32()!=0 || !result.TryGetProperty("crossed",out _) ||
+            !result.TryGetProperty("integrated",out _) ||
+            !result.TryGetProperty("blended",out var mixes) || mixes.GetInt32()<2 ||
+            result.GetProperty("min").GetDouble()<1.48 ||
             result.GetProperty("max").GetDouble()>1.89)
             throw new InvalidOperationException($"East gate transition: {result}.");
-        await Snapshot("first-crossing");
+        await Snapshot(lite?"first-crossing-lite":"first-crossing");
         await Jump("?season=spring#c4/walk");
         return result;
     }
@@ -168,6 +227,11 @@ sealed partial class CampusWindow
         // Clean captures come from the actual single-file application.
         var views = new (string name, string code, bool walk)[] {
             ("court", "?season=spring#c4/walk", false),
+            ("winter-court", "?season=winter#c4/walk@-978.86,15.36,1157.83,-962.86,15.36,1157.51,55", true),
+            ("east-winter", "?season=winter#c4/walk@-972.47,22.45,1149.8,-968.45,15.1,1163.7,58", false),
+            ("east-spring", "?season=spring#c4/walk@-972.47,22.45,1149.8,-968.45,15.1,1163.7,58", false),
+            ("snow-gate", "?season=winter#west-road/route@19", false),
+            ("wheel-tracks", "?season=winter#west-road/route@26", false),
             ("shelter", "?season=spring#c4/walk@-971.5,15.28,1155.76,-968,16.6,1169,53", false),
             ("dorm-road", "?season=spring#west-road/route@26", false),
             ("lab-road", "?season=spring#west-road/route@77", false),

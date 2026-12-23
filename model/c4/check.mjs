@@ -1,3 +1,4 @@
+import {shelterSnow} from '../../src/c4/roof-snow.js'
 // Run after Vite. This test is offline. It also works in a fresh checkout
 // without the Blender working files or any of the reference photographs.
 import assert from 'node:assert/strict'
@@ -56,6 +57,12 @@ for(const tier of ['full','lite']){
  const pose=[...eye,Math.atan2(dy,dx),Math.atan2(look[2]-eye[2],Math.hypot(dx,dy)),fov*Math.PI/180]
  pose.forEach((value,i)=>assert.ok(Math.abs(value-shot[i])<.0001,'default camera differs from Blender'))
  let triangles=0
+ const {geometry,eaves}=shelterSnow(decode(meta.parts.find(p=>p.m==='Showcase'&&p.core)).position)
+ assert.equal(eaves.length,5)
+ assert.ok(eaves.every(e=>e.z>1&&e.w>1.81&&e.w<2.5),'unfitted shelter snow')
+ assert.ok(eaves.every(e=>Math.abs(e.y+18.8)>e.w+1.44),'cap encroaches on gate approach')
+ assert.ok(geometry.attributes.position.array.every(Number.isFinite))
+ geometry.dispose()
  for(const p of meta.parts){
   const {indices,position}=decode(p)
   assert.equal(indices.length%3,0)
@@ -74,10 +81,11 @@ for(const tier of ['full','lite']){
  const names=[tier+'.bin','arrival.webp',maps]
  const weight=names.reduce((s,f)=>s+sizes[f],0)
  if(reference){
+  assert.ok(reference.eaves.every((e,i)=>e.clone().sub(eaves[i]).length()<.04),'shelters moved between LODs')
   assert.deepEqual(meta.camera,reference.camera)
   assert.deepEqual(meta.grade,reference.grade)
   assert.ok(weight<reference.weight&&triangles<reference.triangles)
- }else reference={weight,triangles,camera:meta.camera,grade:meta.grade}
+ }else reference={weight,triangles,camera:meta.camera,grade:meta.grade,eaves}
  console.log(tier,weight,'bytes for court assets,',triangles,'triangles including instances')
 }
 console.log('Checked both meshes, Blender pose, gate, grade, web assets, hashes and desktop copies.')

@@ -3,7 +3,7 @@ import * as T from 'three'
 import {CampusControls} from './controls.js'
 import {pedestrian,eyeHeight} from './pedestrian.js'
 import './route.css'
-import {spatialIndex} from './terrain.js'
+import {spatialIndex,prepareIndex} from './terrain.js'
 import {createGuide} from './guide.js'
 import {streamCampus} from './stream.js'
 import {along,routePanel,length as routeLength} from './route.js'
@@ -11,7 +11,7 @@ import {locations as places,tourSize,indexOf,placeAt,atPoint} from './directory.
 import {paintField} from './field.js'
 
 import {surface,skyline} from './light.js'
-import {loadSurfaces} from './surface-kit.js'
+import {loadSurfaces,loadPressure,primeSurfaces} from './surface-kit.js'
 import {visibility} from './draw-distance.js'
 import {forest} from './arbor.js'
 import {understorey} from './understorey.js'
@@ -23,6 +23,9 @@ import {courtPanel} from './c4/panel.js'
 let district,campus,baseReady=false,action=0,waiting=false,probe
 let effect,reflect,rain,illuminate,stream,trail,walker,range,heading=0,tilt=0,offTrail=false
 const snowCaps=[]
+function bench(phase){
+ if(probe&&probe.recording&&!(phase in probe.bench))probe.bench[phase]=performance.now()
+}
 function follow(distance,travel=false){
  return along(distance,camera.aspect,(x,z)=>walker.sample(x,z,false),heading,tilt,travel&&!reduce)
 }
@@ -48,6 +51,7 @@ function draw(idle=false){
   controls.stick.set(0,0)
  }
  if(!inside){
+  bench('outdoor')
   range.update(camera.position,walking&&camera.position.y<70)
   dome.position.copy(camera.position)
   reflect?.(camera,idle)
@@ -55,6 +59,9 @@ function draw(idle=false){
   rain?.(camera,season.value)
   if(effect)effect.render(walking?16:camera.position.distanceTo(controls.target))
   else renderer.render(scene,camera)
+  bench('campusFrame')
+  district.door.overlay()
+  bench('combined')
  }
  probe?.submit()
 }
@@ -160,8 +167,8 @@ function requestScene(jobs,apply){
 function toggleLighting(){
  const winter=!season.value
  const jobs=[]
- if(winter&&!baseReady)jobs.push(campus(places[current],areaProgress))
- if(!winter&&places[current].id==='c4'&&!district.walker)jobs.push(district.ensure(undefined,true))
+ if(winter&&!baseReady)jobs.push(loadPressure(renderer,district.lite))
+ if(places[current].id==='c4'&&!district.walker)jobs.push(district.ensure(undefined,true))
  requestScene(jobs,()=>{
   const u=new URL(location.href)
   u.searchParams.set('season',winter?'winter':'spring')
@@ -174,7 +181,7 @@ function show(index){
  current=index
  setLighting()
  const p=places[index]
- const onFoot=p.id==='c4'&&mode==='walk'&&!season.value&&!!district.walker
+ const onFoot=p.id==='c4'&&mode==='walk'&&!!district.walker
  if(ready&&baseReady&&!onFoot)stream.select(p)
  if(onFoot)stream.suspend()
  $('angles').hidden=!onFoot
@@ -289,8 +296,9 @@ function fly(i,instant=false,desired,custom=null,record='push',distance=0){
  const walk=p.id==='c4'&&desired==='walk'&&(!custom||courtyard(new T.Vector3().fromArray(custom)))
  const court=p.id==='c4'||p.id==='west-road'&&desired==='route'&&distance<150
  const jobs=[]
- if(court&&!requestedWinter()&&!district.walker&&(ready||!district.failed))jobs.push(district.ensure(undefined,ready))
- if(!baseReady&&(!walk||requestedWinter()||district.failed))jobs.push(campus(p,areaProgress))
+ if(court&&!district.walker&&(ready||!district.failed))jobs.push(district.ensure(undefined,ready))
+ if(!baseReady&&(!walk||district.failed))jobs.push(campus(p,areaProgress))
+ else if(!baseReady&&requestedWinter())jobs.push(loadPressure(renderer,district.lite))
  requestScene(jobs,()=>arrive(index,instant,desired,custom,record,distance))
 }
 function arrive(index,instant,desired,custom,record,distance){
@@ -307,6 +315,7 @@ function arrive(index,instant,desired,custom,record,distance){
   history.replaceState({whu:serial},'',hash)
  }
  controls.stop();orbit(false)
+ district.door.reset()
  heading=tilt=0
  offTrail=false
  trail.hide()
@@ -474,7 +483,7 @@ function frame(now){
   $('north').firstElementChild.style.transform='rotate('+controls.getAzimuthalAngle()+'rad)'
   draw();projectPins();highlight()
   if(baseReady&&!district.inside&&!tween&&(modified||mode==='route'))stream.move(controls.target.x,-controls.target.z,controls.radius)
-  dirty=false
+  dirty=district.door.fading
  }else if(!reduce&&!district.inside&&reflect?.tick(now))draw(true)
 }
 function focusPoint(hit){
@@ -525,7 +534,7 @@ function bind(){
  }
  const openGuide=createGuide({choose:(i,v)=>fly(i,false,v||undefined),move:mapMove})
  const chooseAngle=n=>{
-  if(!district.walker||season.value)return
+  if(!district.walker)return
   fly(indexOf('c4'),true,'walk',n?district.walker.pose(n,camera.aspect):null)
  }
  courtPanel(controls,chooseAngle,()=>{trail.pause();controls.stop();orbit(false)})
@@ -664,7 +673,10 @@ async function setup(){
  surface(treeMaterial,true)
  const applied=new Set()
  let index,plantings,shrubAtlas
- stream=streamCampus((glb,trees)=>{
+ const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve))
+ const nearCourt=()=>!!mode&&camera.position.y<52&&camera.position.x< -819
+ stream=streamCampus(async(glb,trees,key)=>{
+  bench(key+'Decoded')
   plantings=trees
   const batch=[],prototypes=new Map()
   let pond
@@ -694,45 +706,72 @@ async function setup(){
    })
    scene.add(glb.scene)
    if(pond)reflect=pondReflection(pond,scene,renderer,district.lite||low(),batch)
-  if(prototypes.size)shrubAtlas=plant(prototypes,trees)||shrubAtlas
+  bench(key+'Attached')
+  if(prototypes.size)shrubAtlas=await plant(prototypes,trees,ready&&!baseReady?nextFrame:null)||shrubAtlas
+  bench(key+'Planted')
   if(index)index.append(batch)
   else pickable.push(...batch)
   renderer.shadowMap.needsUpdate=dirty=true
- },notice)
+ },notice,nearCourt)
+ const contactLight=async()=>{
+  if(district.lite||effect)return
+  try{
+   const {contact}=await import('./contact.js')
+   bench('ao')
+   effect=contact(renderer,scene,camera)
+   effect?.resize()
+   dirty=true
+  }catch(error){console.warn('Ambient occlusion unavailable',error)}
+ }
  const firstPath=(location.hash.slice(1)||'c4/walk').split('@')[0]
  const first=places[Math.max(0,indexOf(firstPath.split('/')[0]))]
  let booting
  campus=(place,report=()=>{})=>{
-   if(!booting)booting=Promise.all([stream.boot(place,report,ready||/\/(walk|detail|route)$/.test(firstPath)),loadSurfaces(renderer,district.lite)]).then(()=>{
-   index=spatialIndex(pickable,camera)
-   index.trunks(plantings)
-   if(shrubAtlas)understorey(scene,range,district.lite,shrubAtlas,index.ground)
-   if(controls)controls.index=index
-   illuminate=accents(scene,district.lite||low())
-   rain=wetStreet(renderer,scene,district.lite||low())
+   if(!booting)booting=Promise.all([stream.boot(place,report,ready||/\/(walk|detail|route)$/.test(firstPath)),loadSurfaces(renderer,district.lite)]).then(async()=>{
+   bench('index')
+   const walking=ready&&district.inside
+   const pending=walking?prepareIndex(pickable,camera,nextFrame):spatialIndex(pickable,camera)
+   // Three includes the light count in its program cache key. Even lamps
+   // set to zero must be in the scene before the compile pass.
+   illuminate??=accents(scene,district.lite||low())
+   rain??=wetStreet(renderer,scene,district.lite||low())
    range.lights()
+   if(walking)await Promise.all([nextFrame(),contactLight()])
+   // Shader compilation runs at the same time as collision preparation.
+   const uploading=walking&&primeSurfaces(renderer,nextFrame,[
+    shrubAtlas?.map,pickable.find(m=>m.material.name==='Relief')?.material.map
+   ]).then(()=>bench('uploaded'))
+   const compiling=walking&&(effect?effect.prepare():renderer.compileAsync(scene,camera))
+   bench(renderer.extensions.has('KHR_parallel_shader_compile')?'parallel':'serial')
+   const finished=await pending
+   bench('collision')
+   finished.trunks(plantings)
+   if(walking)await nextFrame()
+   if(shrubAtlas)understorey(scene,range,district.lite,shrubAtlas,finished.ground)
+   if(walking)await nextFrame()
+   if(compiling)await Promise.all([compiling,uploading])
+   bench('compiled')
+   index=finished
+   if(controls)controls.index=index
+   bench('ready')
    baseReady=true
    dirty=true
    document.body.dataset.campus='ready'
-   // Present an interactive frame before optional screen-space shading.
-   if(!district.lite)requestAnimationFrame(()=>import('./contact.js').then(({contact})=>{
-    effect=contact(renderer,scene,camera)
-    effect?.resize()
-    dirty=true
-   }).catch(error=>console.warn('Ambient occlusion unavailable',error)))
+   // A map jump has no live courtyard to keep rendering.
+   if(!walking&&!district.lite)requestAnimationFrame(contactLight)
   }).catch(error=>{booting=null;throw error})
   return booting
  }
- const startsInside=firstPath==='c4/walk'&&!requestedWinter()
+ const startsInside=firstPath==='c4/walk'
  const shared=location.hash.split('@')[1]?.split(',').map(Number)
  const initial=validPose(history.state?.pose)?history.state.pose:shared
  const outside=validPose(initial)&&!courtyard(new T.Vector3().fromArray(initial))
  if(startsInside&&!outside){
-  await district.ensure(progress)
+  await Promise.all([district.ensure(progress),requestedWinter()&&loadPressure(renderer,district.lite)])
   if(!district.walker)await campus(first,progress)
  }else{
   const jobs=[campus(first,progress)]
-  if(!requestedWinter()&&(first.id==='c4'||firstPath==='west-road/route'&&!(Number(shared?.[0])>150)))jobs.push(district.ensure())
+  if(first.id==='c4'||firstPath==='west-road/route'&&!(Number(shared?.[0])>150))jobs.push(district.ensure())
   await Promise.all(jobs)
  }
  progress(96)
@@ -752,7 +791,7 @@ async function setup(){
    dirty=true
   })
  }
- walker=pedestrian(()=>index,()=>season.value?null:district.walker,exitGate,reduce)
+ walker=pedestrian(()=>index,()=>district.walker,exitGate,reduce)
  const pullBack=()=>{if(!waiting)fly(current,false,'')}
  const land=()=>{
   const eye=camera.position
@@ -784,11 +823,11 @@ async function setup(){
   // Keep the original fast courtyard startup. Approach the east gate on
   // foot before fetching the continuation, using the same in-flight load
   // as a manual jump or a fast crossing on an unprimed profile.
-  if(!baseReady&&!booting&&!waiting&&mode==='walk'&&places[current].id==='c4'&&
-    camera.position.x> -982&&controls.velocity.x>.02){
+  if(!waiting&&mode==='walk'&&places[current].id==='c4'&&camera.position.x> -982&&controls.velocity.x>.02){
    const p=local(camera.position)
    if(p.y> -23.6&&p.y< -15.66){
-    campus(places[indexOf('west-road')]).catch(()=>{})
+    if(!baseReady&&!booting)campus(places[indexOf('west-road')]).catch(()=>{})
+    if(p.x>20.1&&district.inside)district.door.prepare()
    }
   }
   if(mode!=='route')return
@@ -800,13 +839,15 @@ async function setup(){
  if(window.__WHU_VERIFY__){
   const samples=[]
   probe=window.campusProbe={
-   samples,shaderErrors,
+   samples,shaderErrors,bench:{},
+   get transition(){return district.door.progress},
    submit(){
     if(!this.recording)return
     const {x,y,z}=camera.position
-    samples.push([performance.now(),y-walker.sample(x,z,false),renderer.info.render.triangles,renderer.info.render.calls])
+    samples.push([performance.now(),y-walker.sample(x,z,false),renderer.info.render.triangles,renderer.info.render.calls,+district.door.progress.toFixed(2),document.body.dataset.view])
    },
    get settled(){return ready&&!tween&&!waiting&&!dirty&&!trail.running&&$('loadingArea').hidden},
+   get stopped(){return this.settled&&!controls.velocity.lengthSq()&&!walker.settling},
    get current(){return {id:places[current].id,mode,pose:pose(),offTrail,code:currentView().split('#')[1]}},
    get support(){
     const {x,y,z}=camera.position

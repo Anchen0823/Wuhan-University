@@ -2,6 +2,9 @@ precision highp float;
 precision highp int;
 uniform vec3 eye,sun;
 uniform int kind;
+uniform bool cold;
+uniform vec4 eaves[5];
+uniform sampler2D pressure;
 uniform sampler2D sky,probe,north,south,ground,film,mirror;
 uniform bool reflected;
 uniform bool usePlane;
@@ -21,7 +24,14 @@ const float PI=3.14159265359;
 vec2 spherical(vec3 d){
     return vec2(.5-atan(d.y,d.x)/(2.*PI),.5-asin(clamp(d.z,-1.,1.))/PI);
 }
-vec3 skyAt(vec3 d){return textureLod(sky,spherical(d),0.).rgb;}
+vec3 skyAt(vec3 d){
+    vec3 sampleSky=textureLod(sky,spherical(d),0.).rgb;
+    if(!cold)return sampleSky;
+    float clouds=dot(sampleSky,vec3(.16,.71,.13));
+    float high=1.-exp(-3.63*max(0.,d.z));
+    vec3 grey=mix(vec3(.812,.841,.898),vec3(.463,.526,.655),high);
+    return grey*(.87+.18*clouds);
+}
 vec3 courtyard(vec3 p,vec3 d,float blur){
     // Box-projected local reflection. Rays leaving the court use a separate sky.
     vec3 q=max((vec3(-30.,-29.52,.32)-p)/(d+1e-6),(vec3(30.,-9.6,23.1)-p)/(d+1e-6));
@@ -38,6 +48,92 @@ float hash(vec2 p){
 float noise(vec2 p){
     vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
     return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+}
+/*roadSnow*/
+// Winter uses the same floor and collision surfaces. The outer pavement
+// stays dark under the shelters. Only the exposed concrete takes snow.
+float fall(vec2 p){
+    float clearance=10.;
+    for(int i=0;i<5;i++){
+        vec2 outside=abs(p-eaves[i].xy)-eaves[i].zw;
+        clearance=min(clearance,length(max(outside,0.))+min(max(outside.x,outside.y),0.));
+    }
+    return clearance;
+}
+vec3 snowCourt(vec3 base,vec3 normal,float ao,float dist){
+    vec2 p=pos.xy;
+    float fine=1.-smoothstep(9.,32.,dist);
+    float grain=noise(p*95.)-.5;
+    float lump=noise(p*2.34)-.5;
+    float drift=noise(p*.671)-.5;
+    float dust=noise(p*26.)-.5;
+    float lightness=dot(base,vec3(.293,.586,.121));
+    vec3 frozen=vec3(.831,.849,.883)+vec3(.084*grain*fine+.07*drift+.051*lump);
+    vec3 stone=mix(base,vec3(lightness),.35)*vec3(.89,.946,1.06);
+    stone=mix(stone,vec3(.268,.279,.294),.32);
+    float roof=smoothstep(-.27,.17,fall(p)+.142*lump+.143*drift+.067*dust);
+    float border=min(30.3-abs(p.x),10.17-abs(p.y+19.5));
+    float along=pos.y+19.23+.26*sin(p.x*.473);
+    float wheels=min(abs(abs(along)-.681),abs(pos.y+21.36+.04*sin(p.x*.773)));
+    float line=1.-smoothstep(.032,.12,abs(wheels)+.03*dust+.038*lump);
+    float beaten=1.-smoothstep(.78,2.26,abs(along)+.27*lump);
+    vec2 trail=(p+.026*vec2(lump,drift))/9.18;
+    float weight=.15+.29*beaten+.772*smoothstep(.49,.785,noise(p*.73));
+    float mark=weight*texture(pressure,trail).r;
+    float build=.435+.397*drift+.247*lump+.222*dust+.153*grain;
+    build+=.251*(1.-smoothstep(.14,1.71,border));
+    build-=.17*beaten+.082*line;
+    build-=mark*(.425+.112*beaten);
+    float blanket=smoothstep(.217,.838,build)*roof;
+    float porous=smoothstep(.11,.5,build)*roof;
+    vec3 damp=mix(stone*.65,stone,porous);
+    vec3 powder=frozen*(.832+.115*ao+.08*lump-.122*mark);
+    float contact=smoothstep(-.086,.796,9.923-abs(p.y+19.5));
+    powder*=.656+.344*contact;
+    powder*=mix(.791,1.,smoothstep(.137,.628,lightness));
+    return mix(damp,powder,blanket*smoothstep(.42,.85,normal.z));
+}
+vec3 snowFinish(vec3 base,vec3 n,float sunlit,float ao,float d){
+    if(kind==1)return snowCourt(base,n,ao,d);
+    float grey=dot(base,vec3(.299,.587,.114));
+    vec3 shade=mix(base,vec3(grey),.218);
+    vec3 frosty=vec3(.861,.883,.935);
+    if(kind==16){
+        float mottled=noise(pos.xy*1.22)-.5;
+        float powder=noise(pos.xy*54.)-.5;
+        return frosty*(.721+.29*n.z+.061*mottled+.065*powder);
+    }
+    if(kind==10){
+        float bank=noise(pos.xy*1.74)+.26*noise(pos.xy*11.);
+        vec3 c=mix(shade,vec3(.137,.188,.156),.317);
+        float leaves=smoothstep(.829,1.21,bank+.34*n.z);
+        return mix(c,frosty*.839,leaves*.724);
+    }
+    if(kind==15){
+        vec2 p=pos.xy;
+        float snow=roadSnow(p);
+        float wheel=.882*(1.-smoothstep(1.9,3.49,abs(p.x-33.46)));
+        float fine=noise(22.*p)-.5;
+        return mix(shade*.914,frosty*(.882+.162*fine),mix(.215+.193*noise(p*.414),snow,wheel));
+    }
+    if(kind==17){
+        float powder=smoothstep(.21,.719,noise(pos.xy*1.78)+.26*noise(pos.yx*14.));
+        return mix(shade,frosty*.816,powder);
+    }
+    if(kind==7)return shade*vec3(.67,.71,.756);
+    if(kind==2||kind==3||kind==4||kind==5){
+        // Suppress directional sunlight in the baked colour plates.
+        shade=shade*(1.-.27*grey)+vec3(.111,.139,.168);
+    }else{
+        shade=mix(shade*(1.-.296*sunlit),paint*vec3(.52,.537,.57)*(.74+.25*ao),.247);
+        if(kind==6||kind==9)shade*=vec3(.76,.82,.86);
+        if(kind==13||kind==0){
+            float above=pos.z>=2.?1.:smoothstep(-.057,.36,fall(pos.xy));
+            float sheet=smoothstep(.77,.997,n.z+.18*(noise(pos.xy*8.)-.48));
+            shade=mix(shade,frosty*.84,above*sheet*.826);
+        }
+    }
+    return shade*vec3(.933,.956,.99);
 }
 void main(){
     vec3 v=normalize(pos-eye);
@@ -146,6 +242,7 @@ void main(){
         c=paint*vec3(.974,.974,.714)*(.18+.74*sunward+.41*level)*cover*(.43+.57*ambient);
         c+=vec3(.09,.079,.032)*pow(sunward,3.)*level;
         c+=vec3(.19,.151,.089)*pow(abs(dot(r,sun)),18.);
+        if(pos.z<3.2)c=max(c,paint*vec3(.34,.421,.313));
     }else if(kind==11){
         c=paint*(.17+.23*abs(n.z)+.64*max(0.,dot(n,sun)))*(.42+.58*smoothstep(-49.,-31.,pos.x));
     }else if(kind==12){
@@ -157,7 +254,7 @@ void main(){
         if(pos.z>3.&&(pos.y> -11.||pos.y< -28.)&&abs(pos.x)<29.)c*=.957;
     }else if(kind==14){
         c=paint*.89;
-    }else if(kind==15){
+    }else if(kind==15||kind==17){
         c=paint*vec3(.6,.647,.681)*(.81+noise(pos.xy*4.)*.238);
     }
     if(pos.x< -31.&&kind!=10){
@@ -165,6 +262,7 @@ void main(){
         c*=ambient;
         if(pos.z<1.7&&pos.x< -32.2)c*=.37;
     }
-    float haze=smoothstep(12.,110.,dist)*.113;
+    if(cold)c=snowFinish(c,n,lit,light.y,dist);
+    float haze=smoothstep(12.,110.,dist)*(cold?.306:.113);
     outColor=vec4(display(mix(c,vec3(.661,.733,.812),haze)),alpha);
 }

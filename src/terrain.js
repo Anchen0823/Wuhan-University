@@ -3,17 +3,19 @@ import {footing} from './footing.js'
 
 // Index the terrain already in the GLB. All distances here are metres in
 // Three.js world coordinates (east, up, south), including dequantisation.
-function heights(land){
+function* heights(land){
  const {index,attributes:{position}}=land.geometry
  const cells=new Map(),step=32
  const key=(x,z)=>x+z*512
  const bin=x=>Math.floor(x/step)
  const vertices=new Float32Array(position.count*3),point=new T.Vector3()
  for(let i=0;i<position.count;i++){
+  if(i&&!(i%12288))yield
   point.fromBufferAttribute(position,i).applyMatrix4(land.matrixWorld).toArray(vertices,i*3)
  }
  const indices=index.array
  for(let i=0;i<indices.length;i+=3){
+  if(i&&!(i%18432))yield
   const a=3*indices[i],b=3*indices[i+1],c=3*indices[i+2],v=vertices
   const x0=bin(Math.min(v[a],v[b],v[c])),x1=bin(Math.max(v[a],v[b],v[c]))
   const z0=bin(Math.min(v[a+2],v[b+2],v[c+2])),z1=bin(Math.max(v[a+2],v[b+2],v[c+2]))
@@ -41,20 +43,29 @@ function heights(land){
  }
 }
 
+function finish(task){
+ for(;;){
+  const {value,done}=task.next()
+  if(done)return value
+ }
+}
+
 export function spatialIndex(meshes,camera,fallback=()=>0){
  const land=meshes.find(m=>m.material.name==='Relief')
- const ground=land?heights(land):fallback
+ const ground=land?finish(heights(land)):fallback
  const feet=footing(ground)
  const ray=new T.Raycaster(),point=new T.Vector3()
  const items=[]
- function append(batch){
+ function* populate(batch){
   for(const mesh of batch){
-   feet.append(mesh)
+   yield* feet.build(mesh)
    const geo=mesh.geometry
    if(!geo.boundingBox)geo.computeBoundingBox()
    items.push({mesh,box:geo.boundingBox.clone().applyMatrix4(mesh.matrixWorld)})
+   yield
   }
  }
+ function append(batch){finish(populate(batch))}
  append(meshes)
  // Broad phase before testing facade triangles. Ignore the sky and tree
  // instances so a canopy doesn't steal a click on the building behind it.
@@ -82,5 +93,25 @@ export function spatialIndex(meshes,camera,fallback=()=>0){
   }
   return hit
  }
- return {pick,ground,...feet,append}
+ return {pick,ground,...feet,append,populate}
+}
+
+// Build the exact same triangle index over multiple frames. Keep the old
+// walker live until every surface is ready to support the first step out.
+export async function prepareIndex(meshes,camera,nextFrame){
+ const land=meshes.find(m=>m.material.name==='Relief')
+ let start=performance.now()
+ async function step(task){
+  for(;;){
+   const {value,done}=task.next()
+   if(done)return value
+   if(performance.now()-start<4.25)continue
+   await nextFrame()
+   start=performance.now()
+  }
+ }
+ const ground=land?await step(heights(land)):undefined
+ const result=spatialIndex([],camera,ground)
+ await step(result.populate(meshes))
+ return result
 }

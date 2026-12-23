@@ -150,7 +150,7 @@ function tree(k,v,lite){
 export function forest(scene,range,lite){
  let atlas
  const trees=new Map()
- return (prototypes,rows)=>{
+ return async(prototypes,rows,nextFrame)=>{
   const batches=new Map(),core=prototypes.has('Grove_0_0')
   for(const [i,[x,y,z,h,k,v]] of rows.entries()){
    const id='Grove_'+k+'_'+v
@@ -165,8 +165,14 @@ export function forest(scene,range,lite){
    const key=species+'/'+cell
    if(!batches.has(key)){
     if(close){
-     if(!atlas)atlas=leafMaterial(lite)
-     if(!trees.has(species))trees.set(species,tree(k,v%2,lite))
+     if(!atlas){
+      if(nextFrame)await nextFrame()
+      atlas=leafMaterial(lite)
+     }
+     if(!trees.has(species)){
+      if(nextFrame)await nextFrame()
+      trees.set(species,tree(k,v%2,lite))
+     }
     }
     const source=close?{geometry:trees.get(species),material:atlas}:obj
     batches.set(key,{species,source,close,matrices:[]})
@@ -175,6 +181,7 @@ export function forest(scene,range,lite){
    m.scale(V(h,h,h));m.setPosition(x,z,-y)
    batches.get(key).matrices.push(close?m:m.multiply(obj.matrixWorld))
   }
+  if(nextFrame)await nextFrame()
   for(const {species,source,matrices,close} of batches.values()){
    const mesh=new T.InstancedMesh(source.geometry,source.material,matrices.length)
    if(close)mesh.customDepthMaterial=atlas.depthPass
