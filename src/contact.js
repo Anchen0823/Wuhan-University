@@ -1,34 +1,28 @@
 import * as T from 'three'
 import {N8AOPass} from 'n8ao'
-import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js'
-import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js'
-import {FXAAShader} from 'three/addons/shaders/FXAAShader.js'
 
+// N8AO already renders the beauty pass to a multisampled texture. Composite
+// directly to the canvas, avoiding two full-resolution ping-pong targets and
+// a second antialiasing pass. The court has its own baked contact lighting.
 export function contact(renderer,scene,camera){
  if(!renderer.extensions.has('EXT_color_buffer_float'))return null
- const comp=new EffectComposer(renderer)
- const ao=new N8AOPass(scene,camera,innerWidth,innerHeight)
- // This pass renders its own geometry buffer, independently of canvas antialiasing.
  const gl=renderer.getContext()
  const samples=gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES)
- if(!matchMedia('(pointer:coarse)').matches&&innerWidth>=720&&samples.includes(4)){
-  ao.beautyRenderTarget.samples=4
- }
+ if(!samples.includes(4))return null
+ const ao=new N8AOPass(scene,camera,innerWidth,innerHeight)
+ ao.beautyRenderTarget.samples=4
  ao.setQualityMode('Medium')
  Object.assign(ao.configuration,{aoRadius:4.2,intensity:3.6,distanceFalloff:1.35,color:new T.Color(0x332216),gammaCorrection:true,halfRes:true})
- comp.addPass(ao)
- const fxaa=new ShaderPass(FXAAShader)
- comp.addPass(fxaa)
+ ao.renderToScreen=true
+ const size=new T.Vector2()
  return {
   resize(){
-   const ratio=renderer.getPixelRatio()
-   comp.setPixelRatio(ratio)
-   comp.setSize(innerWidth,innerHeight)
-   fxaa.uniforms.resolution.value.set(1/(innerWidth*ratio),1/(innerHeight*ratio))
+   renderer.getDrawingBufferSize(size)
+   ao.setSize(size.x,size.y)
   },
   render(d){
    ao.configuration.aoRadius=T.MathUtils.clamp(d*.025,.63,9)
-   comp.render()
+   ao.render(renderer)
   }
  }
 }

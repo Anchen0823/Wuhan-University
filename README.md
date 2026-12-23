@@ -10,11 +10,17 @@
 
 ## 从国软 C4 走到竹园操场
 
-[![20 舍和楼间院落，Blender Cycles 渲染](renders/c4.jpg)](https://anchen0823.github.io/Wuhan-University/#c4)
+[![20 舍白天的写实庭院，Blender Cycles 渲染](public/c4/daylight.webp)](https://anchen0823.github.io/Wuhan-University/#c4/walk)
+
+[打开首页](https://anchen0823.github.io/Wuhan-University/)就能在 20 舍和 19 舍之间行走。穿过东侧院门继续沿坡游览，滚轮拉远可看[楼群全貌](https://anchen0823.github.io/Wuhan-University/#c4)。[樱顶](https://anchen0823.github.io/Wuhan-University/#hill)、[星湖](https://anchen0823.github.io/Wuhan-University/#xinghu/walk)与[竹园操场](https://anchen0823.github.io/Wuhan-University/#zhuyuan)仍可直达。
+
+庭院采用独立窗框、百叶、空调支架、车棚和两轮车网格。窗玻璃随观察角度反射环境，湿地反光沿铺装坡度变化。点「院内机位」可以对照新旧模型的离线渲染，再选一个机位进入实时场景。实拍未覆盖的墙面、车位、地面水迹与配景均为近似。拉远后、雪暮和写实资源不可用时沿用原校园模型。其他片区保留原建模精度。
+
+[![20 舍和楼间院落，原校园工程的 Cycles 渲染](renders/c4.jpg)](https://anchen0823.github.io/Wuhan-University/#c4)
 
 [从 20 舍出发](https://anchen0823.github.io/Wuhan-University/#west-road/route)后，点播放键或拖动剖面。路线经过实验楼北侧、体育馆南侧的上坡、[21 舍旁的下行台阶](https://anchen0823.github.io/Wuhan-University/#west-road/route@347)和[星湖路](https://anchen0823.github.io/Wuhan-University/#west-road/route@480)，最后到达竹园操场西侧。漫游中可暂停、切换速度、复制当前进度链接。
 
-| [20 舍 · 院内](https://anchen0823.github.io/Wuhan-University/#c4/walk) | [20 舍 · 院门外的坡道](https://anchen0823.github.io/Wuhan-University/?season=winter#c4/detail) |
+| [20 舍 · 原模型院内渲染](https://anchen0823.github.io/Wuhan-University/#c4/walk) | [20 舍 · 院门外的坡道](https://anchen0823.github.io/Wuhan-University/?season=winter#c4/detail) |
 | --- | --- |
 | [![20 舍窗列、车棚和楼间通道](renders/c4-walk.jpg)](https://anchen0823.github.io/Wuhan-University/#c4/walk) | [![雪中的院门与坡道](renders/c4-detail-winter.jpg)](https://anchen0823.github.io/Wuhan-University/?season=winter#c4/detail) |
 
@@ -62,6 +68,7 @@
 | 操作 | 方法 |
 | --- | --- |
 | 平移、旋转 | **左键拖动平移**，**Shift + 左键拖动旋转**。右键留给浏览器。键盘用 `W A S D` 平移，`Q E` 旋转 |
+| 20 舍庭院 | 按 `1` 至 `4` 换机位，按 `H` 隐藏或显示界面。手机可用左下摇杆。地面漫游时滚轮先调整视角宽度，继续拉远进入鸟瞰 |
 | 放大或拉远 | 指向想看的地方滚动滚轮，双击地面或屋顶可拉近。按 `+` 或 `-` 围绕视角中心缩放 |
 | 手机游览 | 单指旋转，双指平移或捏合缩放，双点拉近 |
 | 换景、切机位 | `←` `→` 切换精选地点，`M` 打开地图。15 处标有眼睛图标的地点可按 `V` 在全貌、地面及可用特写间循环 |
@@ -82,13 +89,17 @@
 
 ## 使用模型
 
-直接用 Blender 5.3.1 打开 [Wuhan-University.blend](Wuhan-University.blend)。单位为米，X 向东、Y 向北、Z 向上。建筑分学部、地标和材质组织，主体颜色来自面角属性 `Pigment`。地表贴图已打包，题字已转为网格。材质预览或 F12 可查看地表和光照。15,164 棵树共享 40 个树木网格，编辑单棵前可将其网格设为单用户。
+全校基础模型可直接用 Blender 5.3.1 打开 [Wuhan-University.blend](Wuhan-University.blend)。单位为米，X 向东、Y 向北、Z 向上。建筑分学部、地标和材质组织，主体颜色来自面角属性 `Pigment`。地表贴图已打包，题字已转为网格。材质预览或 F12 可查看地表和光照。15,164 棵树共享 40 个树木网格，编辑单棵前可将其网格设为单用户。
 
 在「场景属性 → 自定义属性」中将 `雪暮` 设为 `1`，即可用 Cycles 查看积雪、店铺和桥灯。设为 `0` 恢复春日。相机按地点和机位命名，详见[渲染目录](renders/README.md)。
 
-网页需要 WebGL 2。场景分成 12 个按内容独立缓存的 GLB，默认樱顶初始约 7.0 MB，直达 20 舍约 11.2 MB，另有约 0.49 MB 的植被位置数据。相邻区域在后台加载，选点时优先加载目的地。完整模型请下载 Blender 文件。使用 Node.js 22.12 以上版本，在根目录运行 `npm ci` 和 `npm run dev`。执行 `npm run build` 生成静态站点，GitHub Pages 读取 main 分支的 `docs/` 目录。
+**写实庭院的 Blender 工程独立生成。** [建模脚本、重建命令和材质出处](model/c4/README.md) 与全校工程共用定位、朝向和地形。仓库内的网页资源已经生成，直接构建网站无需运行 Blender。
 
-### 从脚本重建
+网页需要 WebGL 2。默认首屏只加载庭院，按设备采用约 2.12 MB 的[桌面资源](https://anchen0823.github.io/Wuhan-University/?quality=full)或约 1.02 MB 的[轻量资源](https://anchen0823.github.io/Wuhan-University/?quality=lite)，均包含载入图，不计网页程序和按需打开的对照图。进入地图后加载校园底图和目标区，12 个 GLB 按内容独立缓存。静止时停止重绘。
+
+使用 Node.js 22.12 以上版本，在根目录运行 `npm ci` 和 `npm run dev`。执行 `npm run build` 生成静态站点，GitHub Pages 读取 main 分支的 `docs/` 目录。
+
+### 从脚本重建全校基础模型
 
 以下命令会覆盖同名模型和网页资源。手工编辑过的文件请先另存。需要系统 Python 3、Blender 5.3.1、可用于中文的 TrueType 字体、npm 依赖。默认字体为 Windows 的 simkai.ttf，可设置环境变量 `CAMPUS_FONT` 指定其他字体路径。
 
@@ -123,6 +134,8 @@ npm run build
 | [directory.js](src/directory.js)、[guide.js](src/guide.js) | 地名检索、学部筛选、楼栋轮廓匹配和小地图 |
 
 ## 数据与参考
+
+庭院使用 [Poly Haven 的 CC0 材质和天空](model/c4/README.md#材质来源)，网站只请求本站文件。
 
 交互设计参考了[广西大学校园地图](https://wcqqq1214.github.io/gxu-campus-3d/)的简称搜索和视角分享、[重庆大学 3D 校园地图](https://zhipenggui.github.io/cqu-campus-3d/)的分区选择与建筑点选，以及[复旦校园项目](https://github.com/bennix/FudanCampus#邯郸校区地图与街景)中地图和景点之间的切换方式。
 

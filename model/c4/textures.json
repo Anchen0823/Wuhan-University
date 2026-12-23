@@ -1,0 +1,62 @@
+[
+  {
+    "name": "asphalt_02_Diffuse_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg",
+    "sha256": "1aa5ce99f58a625c71d48cfc3e68b65ca85ccb00f39e045c0a928608a0ea25ed"
+  },
+  {
+    "name": "asphalt_02_Displacement_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_disp_1k.jpg",
+    "sha256": "9e651a0fdb6f9749e9cd7a85b0f470b76c4b1a96837bd7ff30fb5f6bea92d3f1"
+  },
+  {
+    "name": "concrete_floor_03_Diffuse_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_03/concrete_floor_03_diff_1k.jpg",
+    "sha256": "6403524d194100d80e3040435b953ddf44e90069bd404cfb116204dec3c35df7"
+  },
+  {
+    "name": "concrete_floor_03_Displacement_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_03/concrete_floor_03_disp_1k.jpg",
+    "sha256": "b1f2df57a6f0ebd54132ff7d011c2b5f42cbb62a85683a74f0a36796b1e19570"
+  },
+  {
+    "name": "concrete_floor_worn_001_Diffuse_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_worn_001/concrete_floor_worn_001_diff_2k.jpg",
+    "sha256": "e29b45cdcd6d02fae3c087c456196ffa750779a9b62e7071aa3831dc322a0cc4"
+  },
+  {
+    "name": "concrete_floor_worn_001_Displacement_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_worn_001/concrete_floor_worn_001_disp_2k.jpg",
+    "sha256": "793a833047c28b17344ca7543c32de39fb5d86d17e33ab380cf8639040d3a637"
+  },
+  {
+    "name": "concrete_floor_worn_001_Rough_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_floor_worn_001/concrete_floor_worn_001_rough_1k.jpg",
+    "sha256": "069efe4ca018e0ef61fd8cc9964395ba8272284ae239da68d7f87988e2e9f488"
+  },
+  {
+    "name": "concrete_floor_worn_02_Diffuse_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_worn_02/concrete_floor_worn_02_diff_2k.jpg",
+    "sha256": "78b3a3431d2803508cbcb683195c31d74af26d895cc17f708007f6b46c52b740"
+  },
+  {
+    "name": "concrete_floor_worn_02_Displacement_2k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/concrete_floor_worn_02/concrete_floor_worn_02_disp_2k.jpg",
+    "sha256": "eddd4e4291544df27f0a089ea24bf1e472880e201d92c75a6d2928007dde0908"
+  },
+  {
+    "name": "kloofendal_48d_partly_cloudy_puresky_hdri_2k.hdr",
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+    "sha256": "5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198"
+  },
+  {
+    "name": "painted_plaster_wall_Diffuse_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_diff_1k.jpg",
+    "sha256": "440310f05af089f2c93353167573403cbc3f805948203237b5d26431eeb9e19c"
+  },
+  {
+    "name": "painted_plaster_wall_Displacement_1k.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_disp_1k.jpg",
+    "sha256": "5cccd078f36dfcfeefb75d8070a37a3948cf2e23013a6df61fb63547b15f6684"
+  }
+]

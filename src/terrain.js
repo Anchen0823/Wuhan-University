@@ -40,9 +40,9 @@ function heights(land){
  }
 }
 
-export function spatialIndex(meshes,camera){
+export function spatialIndex(meshes,camera,fallback=()=>0){
  const land=meshes.find(m=>m.material.name==='Relief')
- const ground=heights(land)
+ const ground=land?heights(land):fallback
  const ray=new T.Raycaster(),point=new T.Vector3()
  const items=[]
  function append(batch){

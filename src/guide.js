@@ -115,6 +115,8 @@ export function createGuide({choose,move}){
   // selecting an ordinary building from a different district.
   scope='tour'
   search.value=''
+  const mapImage=$('map').querySelector('img')
+  if(!mapImage.hasAttribute('src'))mapImage.src=mapImage.dataset.src
   guide.showModal()
   position($('here'),target.x,-target.z)
   render()

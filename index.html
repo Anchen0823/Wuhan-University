@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#173c38">
-<meta name="description" content="从樱顶到东湖，在三维珞珈山校园里游览武汉大学四个学部。">
+<meta name="description" content="从国软 20 舍庭院出发，沿坡走到星湖和竹园操场，在三维校园里游览武汉大学四个学部。">
 <meta property="og:image" content="https://anchen0823.github.io/Wuhan-University/preview.png">
 <title>武汉大学 · 珞珈山三维校园 | Wuhan University</title>
 <link rel="icon" href="./mark.svg">
@@ -14,6 +14,7 @@
 <body>
 <main id="stage" aria-label="武汉大学三维校园"></main>
 <div id="shade"></div>
+<div id="pad" aria-hidden="true"><i></i></div>
 <svg id="selection" aria-hidden="true" hidden><path></path></svg>
 <div id="notice" role="status" aria-live="polite"></div>
 <div id="loadingArea" class="glass" role="status" hidden>正在载入附近建筑</div>
@@ -34,7 +35,8 @@
 </aside>
 <footer>
  <div class="caption">
-  <div class="kicker"><div id="count"></div><button id="viewpoint" class="glass" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.7-6.6 10-6.6S22 12 22 12s-3.7 6.6-10 6.6S2 12 2 12Z"/><circle cx="12" cy="12" r="3.1"/></svg><span>地面视角</span></button></div>
+  <div class="kicker"><div id="count"></div><button id="viewpoint" class="glass" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.7-6.6 10-6.6S22 12 22 12s-3.7 6.6-10 6.6S2 12 2 12Z"/><circle cx="12" cy="12" r="3.1"/></svg><span>地面视角</span></button>
+   <button id="angles" class="glass" hidden title="切换庭院机位，查看新旧对照" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM12 2v20M3 16l4-5 5 5 5-7 4 6"/></svg>院内机位</button></div>
   <button id="startRoute" class="glass" hidden title="查看国软到竹园操场的沿途高差"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" aria-hidden="true"><path d="m2 18 7-10 4 6 3-4 6 8H2ZM9 8V2l6 2-6 2"/></svg>沿坡漫游</button>
   <h1 id="place" aria-live="polite"></h1><p id="desc"></p>
  </div>
@@ -58,9 +60,22 @@
  <div class="dialogTop"><h2 id="guideTitle">校园导览</h2><button title="关闭导览" data-icon="close"></button></div>
  <label class="search" data-icon="search"><input type="search" id="search" aria-label="查找校园地点" placeholder="试试国软 C4、20 舍、星湖" autocomplete="off" spellcheck="false" aria-controls="list" enterkeyhint="search"></label>
  <div id="filters" role="group" aria-label="筛选地点"></div>
- <div class="map" id="map"><img src="./guide.svg" alt="校园轮廓图，北向上" draggable="false"><span id="here" title="当前视角中心"></span></div>
+ <div class="map" id="map"><img data-src="./guide.svg" alt="校园轮廓图，北向上" draggable="false"><span id="here" title="当前视角中心"></span></div>
  <div class="guideLine"><span id="matches" role="status"></span><span id="hint">点地图可定位</span></div>
  <div id="list"></div>
+</dialog>
+<dialog id="courtPanel" aria-labelledby="courtTitle">
+ <div class="dialogTop"><h2 id="courtTitle">20 舍庭院</h2><button title="关闭庭院机位" data-icon="close"></button></div>
+ <div id="shots" role="group" aria-label="选择庭院机位">
+  <button>庭院全景</button><button>车棚院门</button><button>向东回望</button><button>窗前细节</button>
+ </div>
+ <div id="reveal">
+  <img id="newCourt" alt="精修模型的离线渲染" draggable="false">
+  <img id="oldCourt" alt="原模型同机位渲染" draggable="false">
+  <span>原模型</span><span>写实模型</span><i></i>
+  <input type="range" id="wipe" min="0" max="100" value="34" aria-label="拖动分界线对比原模型与写实模型">
+ </div>
+ <div class="shotAction"><p id="shotHint"></p><button id="stand">进入此机位</button></div>
 </dialog>
 <dialog id="about" aria-labelledby="aboutTitle"><div class="dialogTop"><h2 id="aboutTitle">游览与操作</h2><button title="关闭说明" data-icon="close"></button></div>
 <p>左键拖动平移，按住 <strong>Shift</strong> 再用左键拖动旋转。鼠标指向想看的位置，滚轮缩放。手机单指旋转，双指平移或捏合缩放。</p>
@@ -72,16 +87,17 @@
  <dt>Q E　＋ －</dt><dd>旋转与缩放</dd>
  <dt>← →　V</dt><dd>切换景点与预设机位</dd>
  <dt>R　Home</dt><dd>复位当前视角 / 全校鸟瞰</dd>
+ <dt>1 至 4　H</dt><dd>庭院机位 / 隐藏或显示界面</dd>
  <dt>T</dt><dd>在春日和雪暮之间切换</dd>
  <dt>Esc</dt><dd>停止自动环绕或关闭面板</dd>
 </dl>
+<p>20 舍庭院默认启用写实模型，手机加载轻量版。走到东侧院门接入沿坡路线，持续拉远回到楼群上空。雪暮和远景使用原校园模型。机位面板里的静帧由 Blender 离线渲染。</p>
 <p>带眼睛图标的地点可切换地面视角，部分地点还可继续切换特写。星湖一带的地面和特写机位默认展示雪暮，也可以手动切换光线。拖动、缩放或选点会停止环绕。</p>
 <p>以 Blender 建模，使用 Three.js 展示。狮子山早期建筑群、校门牌坊和导览中标有眼睛的地点均单独建模，其余楼宇主要按地图轮廓表现。外观、地形、店面和园林小品位置有估算。非官方作品，仅供观赏。</p>
 <p>地图数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 贡献者</a> · ODbL<br>地形基于 Mapzen Terrain Tiles，使用 AWS 开放数据。</p>
 <a class="more" href="https://github.com/Anchen0823/Wuhan-University" target="_blank" rel="noopener">在 GitHub 查看模型与资料 ↗</a></dialog>
 <dialog id="copy" aria-labelledby="copyTitle"><div class="dialogTop"><h2 id="copyTitle">分享当前视角</h2><button title="关闭分享" data-icon="close"></button></div>
 <p>复制下方链接，即可分享当前观察位置和角度。</p><input readonly id="url" aria-label="视角链接"></dialog>
-<div id="boot"><img src="./mark.svg" alt=""><b>武汉大学</b><small>WUHAN UNIVERSITY</small><div class="meter"><div></div></div><span>正在载入珞珈山</span></div>
+<div id="boot"><img src="./mark.svg" alt=""><b>武汉大学</b><small>WUHAN UNIVERSITY</small><div class="meter"><div></div></div><span>正在载入校园</span></div>
 <script type="module" src="./src/main.js"></script>
 </body></html>
-

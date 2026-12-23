@@ -17,6 +17,7 @@ export class CampusControls{
   this.target=new T.Vector3()
   this.autoRotate=false
   this.keys=new Set()
+  this.stick=new T.Vector2()
   this.pointers=new Map()
   this.maxDistance=7850
   this.minDistance=4
@@ -34,6 +35,7 @@ export class CampusControls{
  stop(){
   this.zoom=null
   this.keys.clear()
+  this.stick.set(0,0)
   this.pointers.clear()
   this.cancelTap()
  }
@@ -60,6 +62,11 @@ export class CampusControls{
   }
  }
  translate(delta){
+  if(this.walk){
+   this.walk.move(this.eye,this.target,delta,this.callbacks.exitGate)
+   this.sync()
+   return
+  }
   const old=this.height(this.target)
   this.target.add(delta);this.eye.add(delta)
   // Follow slow elevation changes without raising a distant overview.
@@ -69,6 +76,16 @@ export class CampusControls{
   this.sync()
  }
  turn(horizontal,vertical=0){
+  if(this.walk){
+   const look=new T.Spherical().setFromVector3(this.target.clone().sub(this.eye))
+   // Use a short focus distance, so even a look at the ground shares a valid pose.
+   look.radius=Math.min(16,look.radius)
+   look.theta+=horizontal
+   look.phi=clamp(look.phi+vertical,.18,2.8)
+   this.target.setFromSpherical(look).add(this.eye)
+   this.sync()
+   return
+  }
   const s=new T.Spherical().setFromVector3(this.eye.clone().sub(this.target))
   s.theta+=horizontal
   const eyeFloor=this.height(this.eye)+.86
@@ -87,6 +104,11 @@ export class CampusControls{
    .unproject(this.camera).sub(this.eye).normalize()
  }
  drag(a,b){
+  if(this.walk){
+   const rate=14/Math.max(420,innerHeight)
+   this.translate(this.offset((a.x-b.x)*rate,(a.y-b.y)*rate))
+   return
+  }
   // In a map view, keep the grabbed point on the plane under the pointer.
   // At the horizon that intersection goes to infinity, so use a local stride.
   const height=this.eye.y-this.target.y
@@ -114,6 +136,20 @@ export class CampusControls{
   return this.eye.clone().add(ray.clampLength(0,this.radius*1.8))
  }
  scale(factor,pivot){
+  if(this.walk){
+   const limit=Math.min(98,Math.max(75,52*Math.max(1,1.24/this.camera.aspect)**.687+7))
+   const fov=this.camera.fov*factor
+   if(factor>1&&fov>limit){
+    this.zoom=null
+    this.keys.clear()
+    this.callbacks.pullBack()
+    return
+   }
+   this.camera.fov=clamp(fov,20,limit)
+   this.camera.updateProjectionMatrix()
+   this.callbacks.change()
+   return
+  }
   const radius=this.radius
   factor=clamp(radius*factor,this.minDistance,this.maxDistance)/radius
   if(Math.abs(1-factor)<1e-7)return
@@ -130,7 +166,7 @@ export class CampusControls{
   this.callbacks.interrupt()
   this.cancelTap()
   const same=old&&(!pos&&!old.pos||pos&&old.pos&&distance(pos,old.pos)<36)
-  const pivot=same?old.pivot:pos?this.anchor(pos.x,pos.y):this.target.clone()
+  const pivot=same?old.pivot:pos&&!this.walk?this.anchor(pos.x,pos.y):this.target.clone()
   const delta=clamp(Math.log(factor)+(same?old.delta:0),-1.5,1.5)
   if(this.reduce)this.scale(Math.exp(delta),pivot)
   else this.zoom={delta,pivot,pos}
@@ -150,17 +186,21 @@ export class CampusControls{
   if(this.zoom){
    const dz=Math.abs(this.zoom.delta)<.001?this.zoom.delta:this.zoom.delta*(1-Math.exp(-23*dt))
    this.scale(Math.exp(dz),this.zoom.pivot)
+   if(!this.zoom)return
    this.zoom.delta-=dz
    if(Math.abs(this.zoom.delta)<1e-6)this.zoom=null
   }
   if(this.autoRotate)this.turn(-turn*.0105*dt)
+  if(this.walk&&this.stick.lengthSq()>0){
+   this.translate(this.offset(this.stick.x,this.stick.y).multiplyScalar(dt*3.7))
+  }
   if(this.keys.size){
    const down=k=>Number(this.keys.has(k))
    const dx=down('d')-down('a'),dy=down('s')-down('w')
    const rotation=down('q')-down('e')
    const zoom=down('-')+down('_')-down('+')-down('=')
    if(dx||dy){
-    const stride=clamp(this.radius*.5,3,975)*dt
+    const stride=(this.walk?2.74:clamp(this.radius*.5,3,975))*dt
     this.translate(this.offset(dx,dy).setLength(stride))
    }
    if(rotation)this.turn(rotation*dt*1.13)
@@ -168,6 +208,7 @@ export class CampusControls{
   }
  }
  tapAt(pos){
+  if(this.walk)return
   if(this.tap&&distance(pos,this.tap)<22){
    this.cancelTap()
    this.callbacks.focus(this.index.pick(pos.x,pos.y))

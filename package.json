@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "vite",
     "pack": "node model/pack.mjs",
+    "pack:c4": "node model/pack-c4.mjs",
+    "check:c4": "node model/c4/check.mjs",
     "build": "vite build",
     "preview": "vite preview"
   },

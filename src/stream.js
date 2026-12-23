@@ -1,5 +1,4 @@
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
+import {download} from './request.js'
 
 const assets=__CAMPUS_ASSETS__
 const groups={
@@ -40,47 +39,15 @@ const idle=fn=>window.requestIdleCallback?requestIdleCallback(fn,{timeout:950}):
 // One promise per asset, including jumps to a district already in flight.
 // Attach each GLB exactly once. A failed district never takes down the base.
 export function streamCampus(attach,notice){
- const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+ // Load the GLB parser and meshopt decoder only when the map is needed.
  const pending=new Map(),done=new Set(),failed=new Set()
  let trees,active,queue=[],busy=false
  const saveData=navigator.connection?.saveData
  async function fetchAsset(key,onProgress){
-  const {url,bytes}=assets[key]
-  for(let attempt=0;attempt<2;attempt++){
-   // A stalled connection shouldn't freeze the tour. Restart the timer
-   // on each chunk so even a slow but active download can complete.
-   const controller=new AbortController()
-   let timer
-   const arm=(delay=22000)=>{
-    clearTimeout(timer)
-    timer=setTimeout(()=>controller.abort(),delay)
-   }
-   try{
-    // Retry a silent edge connection early. Once bytes arrive, allow slow links.
-    arm(attempt?22000:7500)
-    const res=await fetch(url,{signal:controller.signal,cache:attempt?'reload':'default'})
-    if(!res.ok)throw Error(key+' HTTP '+res.status)
-    arm()
-    if(key==='groves')return await res.json()
-    const reader=res.body.getReader(),data=new Uint8Array(bytes)
-    let pos=0
-    for(;;){
-     const {value,done}=await reader.read()
-     if(done)break
-     arm()
-     data.set(value,pos)
-     pos+=value.byteLength
-     onProgress?.({loaded:pos})
-    }
-    clearTimeout(timer)
-    if(pos!==bytes)throw Error(key+' incomplete')
-    return await loader.parseAsync(data.buffer,'./')
-   }catch(error){
-    controller.abort()
-    if(attempt)throw error
-    await new Promise(resolve=>setTimeout(resolve,380))
-   }finally{clearTimeout(timer)}
-  }
+  const bytes=download(assets[key],onProgress)
+  if(key==='groves')return JSON.parse(new TextDecoder().decode(await bytes))
+  const [{loader},data]=await Promise.all([import('./glb.js'),bytes])
+  return loader.parseAsync(data,'./')
  }
  function ensure(key,onProgress){
   if(done.has(key))return Promise.resolve()
@@ -125,7 +92,7 @@ export function streamCampus(attach,notice){
   })
  }
  return {
-  async boot(place,progress){
+  async boot(place,progress,waitForArea=false){
    const key=active=district(place)
    const initial=['groves','campus',...needed(key)]
    const bytes=initial.reduce((n,k)=>n+assets[k].bytes,0)
@@ -137,20 +104,22 @@ export function streamCampus(attach,notice){
      counts[k]=Math.max(counts[k]||0,n)
      progress(4+84*Object.values(counts).reduce((a,b)=>a+b,0)/bytes)
     }
-    return ensure(k,e=>update(e.loaded)).then(v=>{update(assets[k].bytes);return v})
+    return ensure(k,update).then(v=>{update(assets[k].bytes);return v})
    }
-   trees=load('groves')
+   if(!done.has('groves'))trees=load('groves')
    const base=Promise.all([trees,load('campus')])
    const details=Promise.all(needed(key).map(k=>load(k).catch(e=>report(k,e))))
    await base
    // Keep a fast first view intact. A late district can join the live scene
    // via the same pending promise and spatial index used for normal navigation.
    let timer
-   await Promise.race([details,new Promise(resolve=>{timer=setTimeout(resolve,850)})])
+   if(waitForArea)await details
+   else await Promise.race([details,new Promise(resolve=>{timer=setTimeout(resolve,850)})])
    clearTimeout(timer)
    booting=false
   },
   select(place){focus(district(place))},
+  suspend(){queue=[]},
   move(x,y,distance){
    const key=distance>1400?'all':region(x,y)
    if(key!==active&&needed(key).some(k=>!done.has(k)&&!failed.has(k)))focus(key)

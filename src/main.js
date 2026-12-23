@@ -9,9 +9,21 @@ import {paintField} from './field.js'
 
 import {surface,skyline} from './light.js'
 import {season,lakeside,pondReflection,accents} from './xinghu.js'
+import {courtyard} from './c4/frame.js'
+import {createDistrict} from './c4/runtime.js'
+import {courtPanel} from './c4/panel.js'
+let district,campus,baseReady=false,action=0,waiting=false
 let effect,reflect,illuminate,stream,trail
 const snowCaps=[]
 function draw(){
+ const inside=district.render(camera,!!season.value,baseReady,!!effect,!!tween,mode==='route')
+ controls.walk=inside&&!tween&&mode==='walk'&&places[current].id==='c4'?district.walker:null
+ const walking=!!controls.walk
+ if(walking!==document.body.classList.contains('walking')){
+  document.body.classList.toggle('walking',walking)
+  controls.stick.set(0,0)
+ }
+ if(inside)return
  dome.position.copy(camera.position)
  reflect?.(camera)
  illuminate?.(camera,controls.target)
@@ -81,18 +93,63 @@ function setLighting(){
  renderer.shadowMap.needsUpdate=true
  dirty=true
 }
+// A single in-flight campus load can serve several quick navigation requests.
+// Only the last destination can move the camera or update browser history.
+function requestedWinter(){
+ return new URLSearchParams(location.search).get('season')==='winter'
+}
+function areaProgress(n){
+ if(waiting)$('loadingArea').textContent='正在接入校园地图　'+Math.floor(n)+'%'
+}
+function requestScene(jobs,apply){
+ const id=++action
+ const label=$('loadingArea')
+ if(waiting){
+  label.hidden=true
+  waiting=false
+ }
+ if(!jobs.length){label.textContent='正在载入附近建筑';apply();return}
+ waiting=true
+ label.textContent=baseReady?'正在载入 20 舍庭院':'正在接入校园地图'
+ label.hidden=false
+ Promise.all(jobs).then(()=>{
+  if(id!==action)return
+  if(!baseReady&&!district.walker)return campus(places[indexOf('c4')])
+ }).then(()=>{
+  if(id!==action)return
+  waiting=false
+  label.hidden=true
+  label.textContent='正在载入附近建筑'
+  apply()
+ }).catch(error=>{
+  console.warn('Could not connect campus',error)
+  if(id!==action)return
+  waiting=false
+  label.hidden=true
+  notice('校园地图加载失败，可重新点选')
+ })
+}
 function toggleLighting(){
- const u=new URL(location.href)
- u.searchParams.set('season',season.value?'spring':'winter')
- history.replaceState(history.state,'',u)
- setLighting()
- notice(season.value?'雪暮 · 湖畔灯火':'春日 · 晴空')
+ const winter=!season.value
+ const jobs=[]
+ if(winter&&!baseReady)jobs.push(campus(places[current],areaProgress))
+ if(!winter&&places[current].id==='c4'&&!district.walker)jobs.push(district.ensure(undefined,true))
+ requestScene(jobs,()=>{
+  const u=new URL(location.href)
+  u.searchParams.set('season',winter?'winter':'spring')
+  history.replaceState(history.state,'',u)
+  show(current)
+  notice(winter?'雪暮 · 湖畔灯火':'春日 · 晴空')
+ })
 }
 function show(index){
  current=index
  setLighting()
  const p=places[index]
- if(ready)stream.select(p)
+ const onFoot=p.id==='c4'&&mode==='walk'&&!season.value&&!!district.walker
+ if(ready&&baseReady&&!onFoot)stream.select(p)
+ if(onFoot)stream.suspend()
+ $('angles').hidden=!onFoot
  if(index<tourSize)anchor=index
  else{
   const area=indexOf(({信息学部:'it',医学部:'med',文理学部:'arts',工学部:'eng'})[p.area])
@@ -102,7 +159,7 @@ function show(index){
  $('place').textContent=p.title
  $('place').classList.toggle('long',p.title.length>9)
  $('count').innerHTML='<b>'+(index<tourSize?num(index):'地图')+'</b><i></i>'+p.area
- $('desc').textContent=p.desc
+ $('desc').textContent=onFoot?(low()?'摇杆行走，单指转向，双指缩放。拉远可看全貌。':'WASD 行走，左键平移，Shift + 左键转向。滚轮拉远可看全貌。'):p.desc
  $('viewpoint').hidden=!p.walk
  $('startRoute').hidden=!['it','c4','west-lab','west-road','xinghu','lake-road','zhuyuan'].includes(p.id)
  const next=nextView()
@@ -118,7 +175,8 @@ function show(index){
 }
 function resize(){
  camera.aspect=innerWidth/innerHeight
- renderer.setPixelRatio(Math.min(devicePixelRatio,low()?1.5:1.8))
+ const light=district?.lite||low()
+ renderer.setPixelRatio(Math.min(devicePixelRatio,light?1.5:1.8,Math.sqrt((light?1540000:3040000)/(innerWidth*innerHeight))))
  renderer.setSize(innerWidth,innerHeight)
  effect?.resize()
  camera.updateProjectionMatrix()
@@ -178,13 +236,25 @@ function glide(arr,instant=false,local=false){
   const b=new T.Spherical().setFromVector3(dest)
   b.theta=a.theta+Math.atan2(Math.sin(b.theta-a.theta),Math.cos(b.theta-a.theta))
   const d=start.distanceTo(end)
-  const ms=local?435:Math.min(1520,610+d*.68+Math.abs(a.radius-b.radius)*.13)
-  tween={start,end,a,b,begin:performance.now(),ms,lift:local?0:Math.min(515,d*.32),f:camera.fov,to:fov,goal:arr}
+  const crossing=courtyard(camera.position)!==courtyard(new T.Vector3().fromArray(arr))
+  const ms=crossing?Math.min(1850,1160+d*.53):local?435:Math.min(1520,610+d*.68+Math.abs(a.radius-b.radius)*.13)
+  const lift=Math.max(crossing?42:0,local?0:Math.min(515,d*.32))
+  tween={start,end,a,b,begin:performance.now(),ms,lift,f:camera.fov,to:fov,goal:arr}
  }
  dirty=true
 }
-function fly(i,instant=false,desired='',custom=null,record='push',distance=0){
+function fly(i,instant=false,desired,custom=null,record='push',distance=0){
  const index=i<0||i>=places.length?0:i
+ const p=places[index]
+ if(desired===undefined)desired=p.id==='c4'?'walk':''
+ const walk=p.id==='c4'&&desired==='walk'&&(!custom||courtyard(new T.Vector3().fromArray(custom)))
+ const court=p.id==='c4'||p.id==='west-road'&&desired==='route'&&distance<150
+ const jobs=[]
+ if(court&&!requestedWinter()&&!district.walker&&(ready||!district.failed))jobs.push(district.ensure(undefined,ready))
+ if(!baseReady&&(!walk||requestedWinter()||district.failed))jobs.push(campus(p,areaProgress))
+ requestScene(jobs,()=>arrive(index,instant,desired,custom,record,distance))
+}
+function arrive(index,instant,desired,custom,record,distance){
  const p=places[index]
  const follow=desired==='route'&&p.id==='west-road'
  const next=follow?'route':(desired==='walk'||desired==='detail')&&p[desired]?desired:''
@@ -205,9 +275,12 @@ function fly(i,instant=false,desired='',custom=null,record='push',distance=0){
   trail.start(distance,!reduce&&record==='push')
   return
  }
- glide(custom||preset(index,mode),instant,repeat&&!!custom)
+ const destination=custom||preset(index,mode)
+ const insideNow=district.inside&&courtyard(new T.Vector3().fromArray(destination))
+ glide(destination,instant||insideNow,repeat&&!!custom)
 }
 function restore(instant=false){
+ if(!location.hash)history.replaceState(history.state,'','#c4/walk')
  const [path,data]=location.hash.slice(1).split('@')
  let [id,view]=path.split('/')
  // Preserve the earlier map-only pavilion bookmark.
@@ -218,7 +291,7 @@ function restore(instant=false){
  const arr=validPose(state.pose)?state.pose:data?.split(',').map(Number)
  const idx=indexOf(id)
  const distance=state.distance??Number(data)
- fly(Math.max(0,idx),instant,view,idx>=0&&validPose(arr)?arr:null,'restore',
+ fly(Math.max(0,idx),instant,view||'',idx>=0&&validPose(arr)?arr:null,'restore',
      Number.isFinite(distance)?T.MathUtils.clamp(distance,0,routeLength):0)
  if(typeof state.modified==='boolean')modified=state.modified
  if(!Number.isInteger(state.whu))history.replaceState({whu:serial},'')
@@ -322,7 +395,7 @@ function frame(now){
   refreshShadow()
   $('north').firstElementChild.style.transform='rotate('+controls.getAzimuthalAngle()+'rad)'
   draw();projectPins();highlight()
-  if(!tween&&(modified||mode==='route'))stream.move(controls.target.x,-controls.target.z,controls.radius)
+  if(baseReady&&!district.inside&&!tween&&(modified||mode==='route'))stream.move(controls.target.x,-controls.target.z,controls.radius)
   dirty=false
  }
 }
@@ -363,6 +436,10 @@ function select(hit){
 function mapMove(x,y){
  const i=atPoint(x,y,6)
  if(i>=0){fly(i);return}
+ if(!baseReady){
+  requestScene([campus(places[overview],areaProgress)],()=>mapMove(x,y))
+  return
+ }
  const z=controls.index.ground(x,-y)
  const d=mobile()?560:370
  fly(overview,false,'',[x,z+d,-y+d*.63,x,z,-y,41])
@@ -381,7 +458,12 @@ function bind(){
   b.onclick=()=>fly(i)
   nav.append(b)
  }
- const openGuide=createGuide({choose:(i,v)=>fly(i,false,v),move:mapMove})
+ const openGuide=createGuide({choose:(i,v)=>fly(i,false,v||undefined),move:mapMove})
+ const chooseAngle=n=>{
+  if(!district.walker||season.value)return
+  fly(indexOf('c4'),true,'walk',n?district.walker.pose(n,camera.aspect):null)
+ }
+ courtPanel(controls,chooseAngle,()=>{trail.pause();controls.stop();orbit(false)})
  const guide=focusSearch=>{
   controls.stop();orbit(false)
   trail.pause();openGuide(current,mode,controls.target,focusSearch)
@@ -416,6 +498,10 @@ function bind(){
  }
  $('north').onclick=()=>{
   controls.interrupt()
+  if(controls.walk){
+   controls.turn(-controls.getAzimuthalAngle())
+   return
+  }
   const s=new T.Spherical().setFromVector3(camera.position.clone().sub(controls.target))
   s.theta=0
   const end=new T.Vector3().setFromSpherical(s).add(controls.target)
@@ -458,7 +544,10 @@ function bind(){
   if(e.ctrlKey||e.metaKey)return
   if(e.target===$('routeSlider')&&key!=='escape')return
   if(controls.key(e)||e.repeat)return
-  if(key==='arrowleft')move(-1)
+  if(key==='h')document.body.classList.toggle('clean')
+  else if(key==='escape'&&document.body.classList.contains('clean'))document.body.classList.remove('clean')
+  else if(controls.walk&&/^[1-4]$/.test(key))chooseAngle(Number(key)-1)
+  else if(key==='arrowleft')move(-1)
   else if(key==='arrowright')move(1)
   else if(key==='home')fly(overview)
   else if(key==='v'&&mode==='route')$('routeClose').click()
@@ -473,18 +562,20 @@ function bind(){
 }
 async function setup(){
  renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
+ district=createDistrict(scene,renderer,()=>{dirty=true},notice)
  $('stage').appendChild(renderer.domElement)
  resize()
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
  renderer.shadowMap.autoUpdate=false
  sun.castShadow=true
- const n=Math.min(renderer.capabilities.maxTextureSize,low()?2048:4096)
+ const n=Math.min(renderer.capabilities.maxTextureSize,district.lite?2048:4096)
  sun.shadow.mapSize.set(n,n)
  // Control bindings are installed after the geometry index is ready.
  const progress=(amount)=>{
   document.querySelector('.meter div').style.width=amount+'%'
-  $('boot').querySelector('span').textContent=amount>88?'正在绘制校园':'正在载入珞珈山　'+Math.floor(amount)+'%'
+  const name=document.documentElement.classList.contains('arrival')?'20 舍庭院':'珞珈山'
+  $('boot').querySelector('span').textContent=amount>88?'正在绘制校园':'正在载入'+name+'　'+Math.floor(amount)+'%'
  }
  const treeMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:1})
  surface(treeMaterial,true)
@@ -510,6 +601,7 @@ async function setup(){
     o.receiveShadow=true
     if(m.name==='Tile'){m.roughness=.53}
     if(m.name==='Lake'){m.roughness=.45}
+    district.register(o)
     batch.push(o)
    })
    scene.add(glb.scene)
@@ -519,12 +611,43 @@ async function setup(){
   else pickable.push(...batch)
   renderer.shadowMap.needsUpdate=dirty=true
  },notice)
- const first=places[Math.max(0,indexOf(location.hash.slice(1).split(/[/@]/)[0]))]
- await stream.boot(first,progress)
- illuminate=accents(scene,low())
+ const firstPath=(location.hash.slice(1)||'c4/walk').split('@')[0]
+ const first=places[Math.max(0,indexOf(firstPath.split('/')[0]))]
+ let booting
+ campus=(place,report=()=>{})=>{
+  if(!booting)booting=stream.boot(place,report,ready).then(()=>{
+   index=spatialIndex(pickable,camera)
+   if(controls)controls.index=index
+   illuminate=accents(scene,low())
+   baseReady=true
+   dirty=true
+   document.body.dataset.campus='ready'
+   // Present an interactive frame before optional screen-space shading.
+   if(!district.lite)requestAnimationFrame(()=>import('./contact.js').then(({contact})=>{
+    effect=contact(renderer,scene,camera)
+    effect?.resize()
+    dirty=true
+   }).catch(error=>console.warn('Ambient occlusion unavailable',error)))
+  }).catch(error=>{booting=null;throw error})
+  return booting
+ }
+ const startsInside=firstPath==='c4/walk'&&!requestedWinter()
+ const shared=location.hash.split('@')[1]?.split(',').map(Number)
+ const initial=validPose(history.state?.pose)?history.state.pose:shared
+ const outside=validPose(initial)&&!courtyard(new T.Vector3().fromArray(initial))
+ if(startsInside&&!outside){
+  await district.ensure(progress)
+  if(!district.walker)await campus(first,progress)
+ }else{
+  const jobs=[campus(first,progress)]
+  if(!requestedWinter()&&(first.id==='c4'||firstPath==='west-road/route'&&!(Number(shared?.[0])>150)))jobs.push(district.ensure())
+  await Promise.all(jobs)
+ }
  progress(96)
- index=spatialIndex(pickable,camera)
- controls=new CampusControls(camera,$('stage'),index,{change:()=>{dirty=true},interrupt,focus:focusPoint,select},reduce)
+ const fallback=()=>spatialIndex([],camera,district.walker?.ground)
+ const exitGate=()=>{if(!waiting)fly(indexOf('west-road'),true,'route',null,'push',17.4)}
+ const pullBack=()=>{if(!waiting)fly(indexOf('c4'),false,'')}
+ controls=new CampusControls(camera,$('stage'),index||fallback(),{change:()=>{dirty=true},interrupt,focus:focusPoint,select,exitGate,pullBack},reduce)
  bind();addPins();restore(true);refreshShadow()
  draw()
  ready=true;progress(100)
@@ -532,18 +655,10 @@ async function setup(){
  requestAnimationFrame(frame)
  requestAnimationFrame(()=>{
   $('boot').classList.add('hidden');$('boot').setAttribute('aria-hidden','true')
-  stream.select(places[current])
-  // Present an interactive, naturally lit frame before optional screen-space shading.
-  requestAnimationFrame(()=>import('./contact.js').then(({contact})=>{
-   effect=contact(renderer,scene,camera)
-   effect?.resize()
-   dirty=true
-  }).catch(error=>console.warn('Ambient occlusion unavailable',error)))
+  if(baseReady&&!district.inside)stream.select(places[current])
  })
 }
 setup().catch(error=>{
  console.error(error)
  $('boot').querySelector('span').innerHTML='三维场景载入失败，请使用支持 WebGL 2 的浏览器<br><a href="">重新载入</a>　<a href="./preview.png">查看校园图片</a>'
 })
-
-
