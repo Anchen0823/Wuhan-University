@@ -63,13 +63,28 @@ for(const tier of ['full','lite']){
  assert.ok(eaves.every(e=>Math.abs(e.y+18.8)>e.w+1.44),'cap encroaches on gate approach')
  assert.ok(geometry.attributes.position.array.every(Number.isFinite))
  geometry.dispose()
+ // The outer window lights have the same physical setback in both
+ // meshes. Count each end bay once regardless of its sliding position.
+ const lights=new Set()
  for(const p of meta.parts){
   const {indices,position}=decode(p)
+  if(p.m==='Pane'&&p.core){
+   for(let i=0;i<position.length;i+=3){
+    const x=position[i],y=position[i+1],z=position[i+2]
+    if(Math.abs(Math.abs(x)-29.22)>.045)continue
+    const south=y< -20,offset=y+(south?38.67:0)
+    const height=z-(south?.94:0)-1.355
+    const level=Math.floor((height+.02)/3.19)
+    if(Math.abs(Math.abs(offset)-5.07)<.62&&level>=0&&level<7&&height-3.19*level<1.49)
+     lights.add([south,Math.sign(x),Math.sign(offset),level].join('/'))
+   }
+  }
   assert.equal(indices.length%3,0)
   assert.ok(position.every(Number.isFinite))
   assert.ok(p.i.every(m=>m.length===12&&m.every(Number.isFinite)))
   triangles+=indices.length/3*Math.max(1,p.i.length)
  }
+ assert.equal(lights.size,56,'outer dormitory sash missing or moved')
  const maps=tier==='lite'?'maps-lite.bin':'maps.bin'
  const bundle=await bytes('output/desktop/site/c4/'+maps)
  const plates=readMaps(bundle.buffer.slice(bundle.byteOffset,bundle.byteOffset+bundle.byteLength))

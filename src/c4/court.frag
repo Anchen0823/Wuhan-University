@@ -135,6 +135,38 @@ vec3 snowFinish(vec3 base,vec3 n,float sunlit,float ao,float d){
     }
     return shade*vec3(.933,.956,.99);
 }
+// Outside the courtyard the cameras can see all the way around the two
+// dorms. The two orthographic plates only cover their inner elevations.
+vec3 outerFinish(vec3 wall,vec3 n,float dist,bool northBlock){
+    float z=pos.z-(northBlock?0.:.94);
+    float u=abs(n.x)>.6?pos.y:pos.x;
+    vec2 st=vec2(u,z);
+    float fine=1.-smoothstep(6.,34.,dist);
+    float grain=noise(st*82.)-.5;
+    float wash=noise(st*vec2(3.84,.57))-.5;
+    float line=noise(st*vec2(22.71,1.07));
+    float washPatch=noise(st*.686);
+    float foot=1.-smoothstep(-.19,.644,z-.25*washPatch);
+    // Runoff is heaviest just below the two outer sill corners.
+    float dx=abs(n.x)>.6?abs(abs(pos.y+(northBlock?0.:38.67))-5.07)-.61
+                          :abs(mod(pos.x,3.67375)-1.836875)-1.182;
+    float height=abs(n.x)>.6?1.355:1.11;
+    float down=mod(height-z-.041,3.19);
+    float stain=(1.-smoothstep(.018,.202,abs(dx+.017*wash)))*
+        (1.-smoothstep(.0,.71+.47*wash,down))*(.21+.79*line);
+    float coat=(.982+.114*wash+.06*(washPatch-.5)+.069*fine*grain+.029*line);
+    wall*=coat*(1.-.38*foot-.294*stain);
+    wall-=vec3(.011,.013,.017)*foot;
+    return wall;
+}
+vec3 roadReflection(vec3 r,float glancing){
+    // Let the outer lights reflect the sky and a blurred horizon rather
+    // than the opposing wall of the enclosed court.
+    float above=smoothstep(-.22,.38,r.z);
+    vec3 skyLight=skyAt(normalize(vec3(r.xy,abs(r.z)+.074)));
+    vec3 low=textureLod(probe,spherical(r),3.5).rgb*vec3(.646,.698,.72);
+    return mix(low,skyLight,above)*(.73+.27*glancing);
+}
 void main(){
     vec3 v=normalize(pos-eye);
     if(kind<0){outColor=vec4(display(skyAt(v)),1.);return;}
@@ -154,6 +186,14 @@ void main(){
     vec3 c=paint*illumination;
     float alpha=1.;
     float dist=length(pos-eye);
+    bool outside=(abs(pos.x)>28.7||pos.y>6.9||pos.y< -45.)&&abs(pos.x)<30.38;
+    if(outside&&kind!=1){
+        // Match the key light used by the streamed streets at the east gate.
+        float diffuse=max(0.,dot(n,normalize(vec3(-.862,-.602,1.))));
+        float up=smoothstep(-.17,6.72,pos.z);
+        c=paint*(vec3(.533,.559,.592)*(.822+.178*up)*(.712+.288*light.y)
+                 +vec3(.458,.419,.376)*diffuse);
+    }
     if(kind==1){
         vec2 uv=vec2(.5+pos.x/64.,.5-(pos.y+19.5)/24.);
         if(all(greaterThan(uv,vec2(.012)))&&all(lessThan(uv,vec2(.988)))){
@@ -199,7 +239,11 @@ void main(){
         bool isN=kind==2||kind==4;
         vec2 uv=vec2(.5+(isN?1.:-1.)*pos.x/60.,.5-(pos.z-11.5)/24.);
         vec3 plate=isN ? texture(north,uv).rgb:texture(south,uv).rgb;
-        if(kind==4||kind==5)c=plate*(.93+.07*abs(n.y));
+        if(outside&&(kind==4||kind==5)){
+            c=paint*vec3(.536,.559,.586)*(.811+.179*noise(vec2((pos.x+pos.y)*25.12,pos.z*.57)));
+        }else if(outside){
+            c=outerFinish(c,n,dist,isN);
+        }else if(kind==4||kind==5)c=plate*(.93+.07*abs(n.y));
         else if(abs(n.y)>.93&&pos.y>-30.1&&pos.y< -9.1&&pos.z<23.6){
             c=plate;
             c+=(noise(pos.xz*59.)-.5)*.032*(1.-smoothstep(2.,10.,dist));
@@ -209,7 +253,7 @@ void main(){
     }else if(kind==6){
         // Separate sash panes backed by real pleated drapery.
         vec3 p=clamp(pos,vec3(-29.7,-29.46,.49),vec3(29.7,-9.68,22.9));
-        vec3 env=courtyard(p,r,1.32);
+        vec3 env=outside?roadReflection(r,glancing):courtyard(p,r,1.32);
         c=env*vec3(.83,.956,1.)+vec3(.016,.028,.032);
         alpha=.216+.638*glancing;
     }else if(kind==7){
@@ -230,6 +274,7 @@ void main(){
             vec3 reflection=courtyard(rp,r,.94+noise(pos.xz*1.76));
             c=c*.33+reflection*vec3(.32,.392,.41)*(.882+.18*noise(pos.xz*vec2(38.,.56)));
         }
+        if(outside)c=mix(c,roadReflection(r,glancing),.194+.56*glancing);
         if(pos.x>42.){
             c+=vec3(.048,.062,.066)+.13*smoothstep(10.,50.,pos.z);
         }

@@ -173,6 +173,72 @@ def wall_with_window(left,right,low,high,cx,b,w,h,n,barred,near):
         wallblock(cx-w/2,cx+w/2,low,b)
         wallblock(cx-w/2,cx+w/2,b+h,high)
     opening(cx,b,w,h,n,barred,near)
+def road_window(left,right,low,high,x,b,w,h,n,storey,seed,end=False):
+    """Reuse the previous exterior stations. Reveals are inferred from the court."""
+    if end or storey<2:
+        # Changing a rear window must not rearrange the original courtyard.
+        original=r.getstate()
+        try:
+            r.seed(seed)
+            wall_with_window(left,right,low,high,x,b,w,h,n,storey==0,storey<3)
+        finally:
+            r.setstate(original)
+        return
+    # At the upper levels keep the opaque backing and a physical reveal.
+    # The wall opening still reads correctly when seen from the pavement.
+    with mat('Stucco'):
+        wallblock(left,x-w/2,low,high)
+        wallblock(x+w/2,right,low,high)
+        wallblock(x-w/2,x+w/2,low,b)
+        wallblock(x-w/2,x+w/2,b+h,high)
+    M.glass(x,.149,b,w,h,n,2,rim='ced2cd',bar=.056)
+    with mat('Reveal'):
+        box(x,-.017,b-.041,w+.105,.242,.082,'bdc1bc')
+    with mat('Aluminium'):
+        for s in (-1,1):
+            box(x+s*w*.5,.093,b+h*.5,.055,.131,h+.025,'d0d3ce')
+
+
+def end_wall(num,half,pitch,top,k):
+    # The end bays match the existing distant model. No new door or room
+    # layout is inferred from the downhill view.
+    with frame(29.39*k,0,k*pi/2):
+        for s in (-1,1):
+            x=s*5.07
+            left,right=(-half,0) if s<0 else (0,half)
+            for j in range(7):
+                b=.29+j*pitch
+                road_window(left,right,b if j else .238,b+pitch,
+                            x,1.355+j*pitch,1.199,1.482,2,
+                            j,num*10000+100*(2+k)+10*(2+s)+j,True)
+        with mat('Reveal'):
+            for x in positions(half*2,6)[1:-1]:
+                # Short vertical control joints avoid the sill projections.
+                if abs(abs(x)-5.07)<.71:continue
+                rect(x,-.006,.24,.015,top-.24,'929997')
+            for j in range(7):
+                h=.288+j*pitch
+                rect(0,-.006,h,half*2,.014,'838e94')
+                rect(0,-.006,h+.017,half*2,.011,'cacdc6')
+            rect(0,-.006,4.171,half*2,.023,'7f898d')
+            box(0,-.031,.316,half*2,.068,.19,'75838e')
+            box(0,-.024,.427,half*2,.064,.027,'9ba8ae')
+        with mat('Pipe'):
+            for x in (-half+.819,half-.819):
+                court_fit.pipes(x,top)
+                cyl(x,-.111,top*.5,.063,top,'b5bcb6',13)
+                for j in range(7):
+                    z=.464+pitch*j
+                    cyl(x,-.111,z,.079,.086,'a3aaac',14)
+                    box(x,-.061,z-.04,.159,.109,.028,'747e83')
+                # Small shoe at the low end of the existing downpipe.
+                wire([(x,-.111,.439),(x,-.111,.281),(x,-.201,.154),(x,-.28,.146)],
+                     .069,'707d84',12)
+        box(0,-.065,7.931,2.625,.142,2.262,'f1efe5')
+        box(0,-.152,7.931,2.459,.072,2.103,'345474')
+        letter(str(num)+'舍',0,-.22,7.964,.98,'fffcf2')
+
+
 def residence(num,cy,base,half):
     group('宿舍立面 · '+str(num)+'舍')
     inside=1 if num==20 else -1
@@ -220,8 +286,7 @@ def residence(num,cy,base,half):
                                 sign=1 if x>e else -1
                                 wall_with_window(-width/2,width/2,l,h,.794*sign,b+.879,1.42,1.766,2,True,True)
                             elif not near:
-                                with mat('Stucco'):wallblock(-width/2,width/2,l,h)
-                                M.glass(0,-.02,b+.82,2.38,1.83,3,2,rim='ced2cd')
+                                road_window(-width/2,width/2,l,h,0,b+.82,2.38,1.83,3,j,num*1000+i*10+j)
                             elif i in (0,15):
                                 wall_with_window(-width/2,width/2,l,h,0,b+(.825 if j else 1.51),1.27 if j else 1.13,1.79 if j else .59,2,not j,j<5)
                             elif stair:
@@ -263,16 +328,7 @@ def residence(num,cy,base,half):
                         if near and x in (-8.13,6.6):
                             cyl(x-.144,-.067,top*.485,.021,top*.957,'8d9394',8)
         for k in (-1,1):
-            with frame(29.39*k,0,k*pi/2):
-                with mat('Stucco'):
-                    wallblock(-half,half,.245,top)
-                M.joints(0,-.01,4.177,half*2,top-4.18,5,6,'b6b7b1',.019)
-                for x in (-half+.819,half-.819):cyl(x,-.142,top/2,.079,top,'b5bcb6',13)
-                for x in (-5.07,5.07):
-                    for j in range(7):M.glass(x,-.047,1.355+j*pitch,1.199,1.482,2,2,rim='d7d8cf',bar=.048,deep=True)
-                box(0,-.065,7.931,2.625,.142,2.262,'f1efe5')
-                box(0,-.152,7.931,2.459,.072,2.103,'345474')
-                letter(str(num)+'舍',0,-.22,7.964,.98,'fffcf2')
+            end_wall(num,half,pitch,top,k)
 
 # Individual bicycles use correct wheel radii, spokes, fork, carried basket,
 # pedals, crank, chain, mudguards and curved handlebars.
