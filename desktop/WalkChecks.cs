@@ -42,6 +42,106 @@ sealed partial class CampusWindow
         await Expect("window.checkLook && window.campusProbe?.settled");
     }
 
+    // Dispatch a genuine WebView2 input event only to this isolated client.
+    // No desktop-wide mouse input. Release the lock in the change handler.
+    async Task<JsonElement> CheckCapture()
+    {
+        await core.ExecuteScriptAsync("""
+            (()=>{
+              const canvas=document.querySelector('#stage canvas')
+              window.nativeLook={available:!!canvas.requestPointerLock, focused:document.hasFocus(), locked:false, released:false}
+              const x=nativeLook
+              function done(){
+                document.removeEventListener('pointerlockchange',change)
+                document.removeEventListener('pointerlockerror',error)
+                if(document.pointerLockElement)document.exitPointerLock()
+                x.done=true
+              }
+              function change(){
+                if(document.pointerLockElement===canvas){
+                  x.locked=true
+                  document.exitPointerLock()
+                }else if(x.locked){
+                  x.released=true
+                  done()
+                }
+              }
+              function error(){x.denied=true;done()}
+              document.addEventListener('pointerlockchange',change)
+              document.addEventListener('pointerlockerror',error)
+              setTimeout(done,1150)
+            })()
+            """);
+        foreach (var name in new[] { "mousePressed", "mouseReleased" })
+        {
+            var input=JsonSerializer.Serialize(new { type=name, x=654, y=421, button="left",
+                buttons=name=="mousePressed"?1:0, clickCount=1 });
+            await core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent",input);
+        }
+        await Expect("window.nativeLook?.done && !document.pointerLockElement");
+        var result=JsonSerializer.Deserialize<JsonElement>(await core.ExecuteScriptAsync("window.nativeLook"));
+        if (result.GetProperty("locked").GetBoolean() && !result.GetProperty("released").GetBoolean())
+            throw new InvalidOperationException("Mouse capture did not release.");
+        await core.ExecuteScriptAsync("document.getElementById('reset').click()");
+        await Expect("campusProbe.settled");
+        return result;
+    }
+
+    async Task<JsonElement> CheckFirstExit()
+    {
+        await Jump("?season=spring#c4/walk@-978.86,15.36,1157.83,-962.86,15.36,1157.51,55");
+        await core.ExecuteScriptAsync("""
+            (()=>{
+              const p=window.campusProbe
+              const x=window.crossing={cold:document.body.dataset.campus!=='ready',start:performance.now()}
+              p.samples.length=0;p.recording=true
+              dispatchEvent(new KeyboardEvent('keydown',{key:'w',shiftKey:true}))
+              function release(){
+                if(x.done)return
+                dispatchEvent(new KeyboardEvent('keyup',{key:'w'}))
+                dispatchEvent(new KeyboardEvent('keyup',{key:'Shift'}))
+                p.recording=false
+                const h=p.samples.map(v=>v[1])
+                x.min=Math.min(...h);x.max=Math.max(...h)
+                x.frames=h.length;x.done=true
+              }
+              function tick(){
+                if(x.done)return
+                const [east]=p.current.pose
+                if(!x.ready&&document.body.dataset.campus==='ready')x.ready=[east,performance.now()-x.start]
+                if(p.current.mode==='route'&&p.current.offTrail&&east>-967.31){
+                  x.crossed=true;release()
+                }else requestAnimationFrame(tick)
+              }
+              requestAnimationFrame(tick)
+              setTimeout(release,12000)
+            })()
+            """);
+        await Expect("window.crossing?.done && campusProbe.settled");
+        var result=JsonSerializer.Deserialize<JsonElement>(await core.ExecuteScriptAsync("crossing"));
+        if (!result.TryGetProperty("crossed",out _) || result.GetProperty("min").GetDouble()<1.48 ||
+            result.GetProperty("max").GetDouble()>1.89)
+            throw new InvalidOperationException($"East gate transition: {result}.");
+        await Snapshot("first-crossing");
+        await Jump("?season=spring#c4/walk");
+        return result;
+    }
+
+    async Task CheckLanding()
+    {
+        await Jump("?season=winter#xinghu/detail");
+        await core.ExecuteScriptAsync("""
+            (()=>{
+              dispatchEvent(new KeyboardEvent('keydown',{key:'w'}))
+              setTimeout(()=>dispatchEvent(new KeyboardEvent('keyup',{key:'w'})),345)
+            })()
+            """);
+        await Expect("campusProbe.free && campusProbe.support>1.49 && campusProbe.support<1.87");
+        await Task.Delay(640);
+        await Expect("campusProbe.free && campusProbe.support>1.49 && campusProbe.support<1.87");
+        await Snapshot("pavilion-landing");
+    }
+
     async Task CheckGate()
     {
         await Jump("?season=spring#c4/walk@-970.83,15.28,1157.63,-954.83,15.28,1157.3,53");

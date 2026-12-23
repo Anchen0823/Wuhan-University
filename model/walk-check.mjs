@@ -124,7 +124,10 @@ function walk(name,points,reverse=false){
   travel+=delta.length()
   delta.divideScalar(n)
   for(let k=0;k<n;k++){
+   const east=eye.x,south=eye.z
    feet.move(eye,target,delta,1/30)
+   if(verbose&&Math.hypot(eye.x-east-delta.x,eye.z-south-delta.z)>.001)
+    console.log('Deflected',name,reverse,...[east,south,eye.y,ground(east,south),ground(east+delta.x,south+delta.z)].map(fmt))
    const check=eye.y-ground(eye.x,eye.z)
    lowest=Math.min(lowest,check);highest=Math.max(highest,check)
    assert.ok(check>1.49&&check<1.87,name+' lost footing at '+[eye.x,eye.z])
@@ -160,7 +163,7 @@ const checks=[
  ['cafe steps',[[-558.7,-1097.35],[-558.7,-1084.2]]],
  ['south bleachers',[[-411,-1203],[-411,-1191]]],
  ['grandstand stairs',[[-366.6,-1127.68],[-358,-1127.68]]],
- ['grove stairs',[-9.65,-2.35].map(t=>[-612-t*Math.sin(.55),-1169+t*Math.cos(.55)])]
+ ['grove stairs',[-10.23,-2.35].map(t=>[-612-t*Math.sin(.55),-1169+t*Math.cos(.55)])]
 ]
 const outcomes=checks.flatMap(([name,path])=>[walk(name,path),walk(name,path,true)])
 if(verbose)console.table(tests)
@@ -224,3 +227,4 @@ for(const [x,y,offset] of [[0,-19,.079],[-18,-20,.106],[11,-14,.106],[26,-17,.07
  assert.ok(Math.abs(court.ground(p.x,p.z)-p.y)<.012,'C4 mesh height '+[x,y])
 }
 console.log('Checked photo-to-walk easing, blocked water, shelter bounds and playback return')
+if(process.argv.includes('--stress'))(await import('./walk-stress.mjs')).stress(feet)

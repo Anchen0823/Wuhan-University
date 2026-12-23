@@ -47,6 +47,7 @@ sealed partial class CampusWindow
         await Task.Delay(540);
         await Snapshot("arrival");
         await CheckLook();
+        var pointerCapture = await CheckCapture();
         // Count submitted frames, not just browser animation callbacks. The
         // small wrapper is installed inside this test page only.
         await core.ExecuteScriptAsync("""
@@ -81,6 +82,7 @@ sealed partial class CampusWindow
                        p95ms:durations[Math.floor(durations.length*.95)]}
             })()
             """);
+        var gateTransition = await CheckFirstExit();
         await core.ExecuteScriptAsync("document.getElementById('reset').click();document.getElementById('angles').click()");
         await Expect("document.getElementById('newCourt').naturalWidth>0&&document.getElementById('oldCourt').naturalWidth>0");
         await Snapshot("compare");
@@ -126,6 +128,7 @@ sealed partial class CampusWindow
         await Snapshot("bookmarks");
         await core.ExecuteScriptAsync("document.getElementById('bookmarks').close()");
         await CheckGate();
+        await CheckLanding();
         var scenes = new List<JsonElement>();
         await InspectDistricts(scenes, false);
         await Jump("#c4/walk");
@@ -149,7 +152,7 @@ sealed partial class CampusWindow
             File.GetLastWriteTimeUtc(path) >= run.AddSeconds(-1) && new FileInfo(path).Length > 4096).Count();
         var result = new {
             startupMs, movement = JsonSerializer.Deserialize<JsonElement>(motion), device = JsonSerializer.Deserialize<JsonElement>(device),
-            resources=files.Count, initialRequests, shots, saves, missing, scenes,
+            resources=files.Count, initialRequests, pointerCapture, gateTransition, shots, saves, missing, scenes,
             loaded= requests.Distinct().OrderBy(s=>s).ToArray()
         };
         File.WriteAllText(outputPath, JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));

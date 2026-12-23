@@ -17,7 +17,7 @@ import {forest} from './arbor.js'
 import {understorey} from './understorey.js'
 import {wetStreet} from './rain.js'
 import {season,lakeside,pondReflection,accents} from './xinghu.js'
-import {courtyard} from './c4/frame.js'
+import {courtyard,local} from './c4/frame.js'
 import {createDistrict} from './c4/runtime.js'
 import {courtPanel} from './c4/panel.js'
 let district,campus,baseReady=false,action=0,waiting=false,probe
@@ -29,7 +29,8 @@ function follow(distance,travel=false){
 function correctEye(){
  if(!controls.walk)return
  const {x,y,z}=camera.position
- const level=walker.sample(x,z,false)
+ const floor=walker.sample(x,z,false)
+ const level=Number.isFinite(floor)?floor:controls.height(camera.position)
  if(!Number.isFinite(level)||y>=level+1.49)return
  const rise=level+eyeHeight-y
  camera.position.y+=rise
@@ -461,7 +462,9 @@ function frame(now){
   controls.target.lerpVectors(start,end,t)
   camera.position.setFromSpherical(s).add(controls.target)
   camera.position.y+=w*lift
-  camera.position.y=Math.max(camera.position.y,controls.height(camera.position)+(mode?1.49:.86))
+  const support=mode?walker.sample(camera.position.x,camera.position.z,false):NaN
+  const floor=Number.isFinite(support)?support:controls.height(camera.position)
+  camera.position.y=Math.max(camera.position.y,floor+(mode?1.49:.86))
   camera.fov=T.MathUtils.lerp(f,to,t)
   if(v===1)tween=null
   controls.sync()
@@ -700,7 +703,7 @@ async function setup(){
  const first=places[Math.max(0,indexOf(firstPath.split('/')[0]))]
  let booting
  campus=(place,report=()=>{})=>{
-   if(!booting)booting=Promise.all([stream.boot(place,report,ready),loadSurfaces(renderer,district.lite)]).then(()=>{
+   if(!booting)booting=Promise.all([stream.boot(place,report,ready||/\/(walk|detail|route)$/.test(firstPath)),loadSurfaces(renderer,district.lite)]).then(()=>{
    index=spatialIndex(pickable,camera)
    index.trunks(plantings)
    if(shrubAtlas)understorey(scene,range,district.lite,shrubAtlas,index.ground)
@@ -778,6 +781,16 @@ async function setup(){
   return true
  }
  const walked=()=>{
+  // Keep the original fast courtyard startup. Approach the east gate on
+  // foot before fetching the continuation, using the same in-flight load
+  // as a manual jump or a fast crossing on an unprimed profile.
+  if(!baseReady&&!booting&&!waiting&&mode==='walk'&&places[current].id==='c4'&&
+    camera.position.x> -982&&controls.velocity.x>.02){
+   const p=local(camera.position)
+   if(p.y> -23.6&&p.y< -15.66){
+    campus(places[indexOf('west-road')]).catch(()=>{})
+   }
+  }
   if(mode!=='route')return
   offTrail=true
   trail.track(camera.position.x,-camera.position.z)

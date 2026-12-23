@@ -164,14 +164,16 @@ def grove():
                 box(k*.846,0,.003,.016,4.6,.01,'917e69')
         pavilion(4,-pi*.75,True)
         with material('Granite'):
-            start=-9.25
-            bounds=[start,-8.51,-7.95,-7.54,-7.11,-6.71,-6.26,-5.9,-5.48,-5.1,-4.66,-4.29,-3.84,-3.35,-2.43]
+            # Split the tall bottom riser above the foot of the mound.
+            bounds=[-9.78,-9.25,-8.51,-7.95,-7.54,-7.11,-6.71,-6.26,-5.9,-5.48,-5.1,-4.66,-4.29,-3.84,-3.35,-2.43]
             for n,(a,b) in enumerate(zip(bounds,bounds[1:])):
                 # Match the profile used in the height mesh.
                 h=site.mound(x-b*sin(.55),y+b*cos(.55))+.118-site.crest-.126
                 if n==len(bounds)-2:h=0
                 box(0,(a+b)/2,h-.229,1.66,b-a+.006,.458,'938678')
-                box(0,a+.038,h-.012,1.69,.136,.038,'c5beae')
+                box(0,a+.023,h-.011,1.69,.076,.032,'c5beae')
+                with material('Marking'):
+                    for j in range(3):box(0,a+.088+j*.024,h+.005,1.606,.011,.011,'625d54')
                 for sign in [-1,1]:
                     box(.912*sign,(a+b)/2,h-.158,.166,b-a+.021,.534,'9a9686')
     for x,y in [(-611.52,-1174.8),(-609.82,-1174.2),(-606.38,-1167.84),
