@@ -61,6 +61,7 @@ def loft(rings,c,steps=4):
     pts=[]
     k=4*(steps+1)
     for z,l,r,w,a in rings:
+        a=min(a,(r-l)*.475,w*.965)
         for j,(u,v) in enumerate([(r-a,w-a),(l+a,w-a),(l+a,a-w),(r-a,a-w)]):
             for i in range(steps+1):
                 t=(j+i/steps)*pi/2
@@ -115,6 +116,14 @@ def car(c,model):
                 for j in range(3):
                     box(v+.019,0,.483+j*.063,.021,1.075,.016,'7b8285')
             box(v+k*.034,0,.537,.032,.463,.154,'355581')
+            box(v+k*.051,0,.448,.034,.531,.022,alloy)
+            if k<0:
+                for j in range(7):
+                    box(v-.019,0,.238+j*.019,.024,.769-.007*j,.01,'383d3e')
+                box(v-.016,0,.823,.032,.82,.012,alloy)
+                box(v-.047,0,.756,.039,.099,.052,'b9b9b5')
+                for s in (-1,1):
+                    box(v-.033,.336*s,.298,.036,.116,.038,'ac3631')
         loft([(waist-.028,back-.033,foot+.049,.826,.125),
               (waist+.021,back,foot,.812,.124)],'303239')
         with material('Glazing'):
@@ -122,19 +131,50 @@ def car(c,model):
         loft([(h-.084,rear-.023,top+.034,.702,.167),
               (h-.037,rear+.057,top-.054,.685,.212),(h,rear+.3,top-.246,.568,.178)],c)
         for s in (-1,1):
+            # Follow the window taper at each station, including the
+            # quarter lights. A thin seal catches the skylight.
+            for x1,x2 in ((back+.122,rear+.141),(mid,mid-.017),(foot-.122,top-.141)):
+                beam((x1,s*.813,waist+.008),(x2,s*.694,h-.073),.053,trim)
+            for z,q,a,b in [(waist+.027,.814,back+.11,foot-.103),
+                            (h-.092,.698,rear+.134,top-.132)]:
+                beam((a,s*q,z),(b,s*q,z),.027,'282b2f')
+            beam((back+.142,s*.825,waist-.011),(foot-.134,s*.825,waist-.011),.023,alloy)
             for i,(u,v) in enumerate([(back+.086,rear+.11),(mid,mid-.017),(foot-.086,top-.077)]):
                 beam((u,s*.779,waist),(v,s*.675,h-.054),
                      [.143,.085,.098][i],c if i!=1 else trim)
             if van:
                 beam((-1.01,s*.795,waist),(-1.01,s*.678,h-.056),.068,trim)
                 box(-.122,s*.87,.596,1.553,.013,.026,'686f71')
+                for u in [-1.11,.752]:
+                    box(u,s*.872,.64,.014,.007,.536,'4b5054')
             if not saloon:
                 beam((rear+.174,s*.61,h-.061),(rear+.296,s*.61,h+.043),.052,trim)
                 beam((top-.17,s*.61,h-.061),(top-.268,s*.61,h+.043),.052,trim)
                 box((top+rear)/2,s*.61,h+.044,top-rear-.531,.052,.042,'525a5e')
         for s in (-1,1):
-            beam((foot-.044,s*.307,waist+.04),(foot-.076,s*.307-.529,waist+.054),.024,trim)
+            t=.077/(h-.076-waist)
+            p=foot*(1.-t)+top*t+.017
+            beam((p,s*.29-.228,waist+.077),(p,s*.29+.238,waist+.077),.024,trim)
+            beam((foot-.013,s*.29+.126,waist+.012),(p,s*.29-.008,waist+.079),.018,trim)
+        for y in (-.68,.68):
+            beam((foot-.11,y,waist+.03),(r-.241,y*.91,.818),.015,'54555a')
+        # Back-light heater strips are attached to the slope of the glass.
+        for i in range(1,9):
+            t=i/10
+            u=back*(1-t)+rear*t-.003
+            z=waist+(h-.076-waist)*t
+            beam((u,-.505,z),(u,.505,z),.005,'635d56')
         with material('SnowCap'):
+            # A second, shallower layer gathers on bonnet, boot and mirrors.
+            if foot<r-.29:
+                loft([(.818,foot+.017,r-.131,.729,.114),
+                      (.909,foot+.022,r-.185,.693,.123),
+                      (.964,foot+.044,r-.237,.619,.15)],'d6dce0',7)
+            if saloon:
+                loft([(.857,l+.151,back+.13,.749,.062),(.94,l+.184,back+.07,.701,.072),
+                      (.974,l+.232,back+.032,.559,.077)],'dce0e2',6)
+            for s in (-1,1):
+                oval(foot-.36,s*1.038,waist+.186,.107,.126,.036,'d5dbe0',11,4)
             loft([(h-.038,rear+.028,top-.037,.668,.226),
                   (h+.054,rear+.187,top-.127,.606,.222),
                   (h+.068,rear+.414,top-.286,.546,.187)],'e2e9ee',6)

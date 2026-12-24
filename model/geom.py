@@ -5,6 +5,7 @@ from collections import defaultdict
 from functools import lru_cache
 
 meshes = defaultdict(lambda: ([], [], []))
+coordinates = {}
 xf = (0., 0., 1., 0.)
 current = 'Ground'
 kind = 'Paint'
@@ -52,9 +53,14 @@ def frame(x,y,angle=0):
     finally:
         xf = old
 
-def shape(points,faces,color):
+def shape(points,faces,color,*,uv=None):
     verts, polys, colors = meshes[current,kind]
     n = len(verts)
+    if uv is not None:
+        assert len(points)==len(uv)
+        coords=coordinates.setdefault((current,kind),[])
+        coords.extend([(0.,1.)]*(n-len(coords)))
+        coords.extend(uv)
     verts.extend(world(*p) for p in points)
     polys.extend(tuple(i+n for i in face) for face in faces)
     colors.extend([color]*len(faces) if isinstance(color,str) else color)
@@ -169,10 +175,18 @@ def realize():
         mesh=bpy.data.meshes.new(name+' / '+slot)
         mesh.from_pydata(pts,[],faces)
         mesh.update()
+        coords=coordinates.get((name,slot))
+        if coords:
+            assert len(coords)<=len(pts)
+            layer=mesh.uv_layers.new(name='Street')
+            index=np.empty(len(mesh.loops),dtype=np.int32)
+            mesh.loops.foreach_get('vertex_index',index)
+            coords.extend([(0.,1.)]*(len(pts)-len(coords)))
+            layer.data.foreach_set('uv',np.array(coords,dtype='f')[index].ravel())
         if name.startswith('竹园操场') and slot=='Fabric':
             # The tension membrane is continuous between eave and head ring.
             mesh.polygons.foreach_set('use_smooth',np.ones(len(faces),dtype=bool))
-        if slot=='SnowCap' and name.startswith('星湖路'):
+        if slot=='SnowCap' and name.startswith(('星湖路','西区步道','西区街景')):
             mesh.polygons.foreach_set('use_smooth',np.ones(len(faces),dtype=bool))
         attr=mesh.color_attributes.new(name='Pigment',type='BYTE_COLOR',domain='CORNER')
         values=np.array([rgb(c) for c in clrs],dtype='f').repeat([len(f) for f in faces],axis=0)

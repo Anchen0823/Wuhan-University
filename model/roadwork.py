@@ -49,6 +49,12 @@ class Road:
         pts[2]+=z
         return tuple(pts)
 
+    def uv(self,d,w):
+        # One metre frame shared by asphalt, dashes and drains. A V band
+        # identifies the cross section. glTF flips Blender's V coordinate.
+        assert -.5<d<191.5 and abs(w)<4
+        return (w+4.)/8.,1.-(d+.5+192*self.band)/768.
+
     def ribbon(self,d1,d2,left,right,col,lift=.013):
         if d2<=d1:return
         if left>right:left,right=right,left
@@ -57,8 +63,9 @@ class Road:
         cuts=[d1]+self.lengths[bisect_right(self.lengths,d1):bisect_right(self.lengths,d2-1e-5)]+[d2]
         for p,q in zip(cuts,cuts[1:]):
             if q-p<.001:continue
-            shape([self.at(p,left,lift),self.at(q,left,lift),self.at(q,right,lift),
-                   self.at(p,right,lift)],[(0,1,2),(0,2,3)],col)
+            s=[(p,left),(q,left),(q,right),(p,right)]
+            shape([self.at(x,y,lift) for x,y in s],[(0,1,2),(0,2,3)],col,
+                  uv=[self.uv(x,y) for x,y in s])
 
     def kerb(self,start,end,side,foot,rng):
         n=max(1,round((end-start)/(.84 if foot else .975)))
@@ -76,6 +83,37 @@ class Road:
             tone=rng.choice(('9d9e99','a4a5a0','adaea7','989c97','9d9d98'))
             shape(pts,faces,[tone,tone,'666b67',tone,'c0c0b6','b8b8ae','c4c3b8',tone])
 
+    def berm(self,start,end,side):
+        """Low, broken ridges against the kerb, clear of drain mouths."""
+        if end-start<1.1:return
+        rng=Random(round((self.nodes[0][1][0]+start)*701)+side)
+        samples=ceil((end-start)/.197)
+        drains=[start+4.7+j*18 for j in range(ceil((end-start-5)/18))
+                if (-1)**j==side and start+4.7+j*18<end-.45]
+        emit=[];faces=[];tones=[]
+        profile=[(1.0,-.015),(.797,.177),(.43,.775),(.179,1.),(.0,.76)]
+        previous=False
+        for i in range(samples+1):
+            d=start+(end-start)*i/samples
+            gap=min(d-start,end-d,min((abs(d-q)-.539 for q in drains),default=1.))
+            edge=max(0.,min(1.,gap/.43))
+            pile=.613+.243*cos(2.7*d+side)+.235*sin(1.277*d)-.132*sin(7.3*d+side)
+            size=max(0.,pile+rng.uniform(-.165,.12))
+            w=(.085+.289*size)*edge
+            height=(.014+.105*size)*edge
+            for f,z in profile:
+                u=self.half-.057-w*f
+                dz=-.015 if f==1 else max(-.014,height*z+rng.uniform(-.009,.009)-.004)
+                emit.append(self.at(d,u*side,dz))
+            if i and (previous or edge>.05):
+                for q in range(4):
+                    k=(i-1)*5+q
+                    faces.append((k,k+5,k+6,k+1)[::side])
+                    tones.append(('aaa8a2','c9caca','dde0df','e3e6e5')[q])
+            previous=edge>.05
+        with material('SnowCap'):
+            shape(emit,faces,tones)
+
     def grate(self,d,w):
         # Cast-iron rectangular grate, slot floors, shoulder and lifting eyes.
         with material('Drain'):
@@ -92,13 +130,18 @@ class Road:
         def point(r,i,z):
             a=i*tau/32
             return self.at(d+r*cos(a),w+r*sin(a),z)
+        def coord(r,i):
+            a=i*tau/32
+            return self.uv(d+r*cos(a),w+r*sin(a))
         with material('Drain'):
             for a,b,h,col in [(.331,.402,.018,'424342'),(.293,.36,.028,'c9ad70' if ring else '8c8b82'),
                               (.268,.295,.022,'383a38')]:
                 pts=[point(r,i,h) for r in (a,b) for i in range(32)]
-                shape(pts,[(k,k+32,32+(k+1)%32,(k+1)%32) for k in range(32)],col)
+                shape(pts,[(k,k+32,32+(k+1)%32,(k+1)%32) for k in range(32)],col,
+                      uv=[coord(r,i) for r in (a,b) for i in range(32)])
             shape([self.at(d,w,.022)]+[point(.272,i,.022) for i in range(32)],
-                  [(0,k+1,(k+1)%32+1) for k in range(32)],'5d605b')
+                  [(0,k+1,(k+1)%32+1) for k in range(32)],'5d605b',
+                  uv=[self.uv(d,w)]+[coord(.272,i) for i in range(32)])
             for i in range(-5,6):
                 t=w+i*.04
                 b=max(0,.241**2-(i*.04)**2)**.5
@@ -108,16 +151,21 @@ class Road:
                 self.ribbon(d-.052,d+.052,w+.241*s-.018,w+.241*s+.018,'202629',.042)
 
     def lay(self,foot,mark,parking):
+        self.band=3 if foot else 2 if parking else 1 if mark else 0
         rng=Random(round(self.nodes[0][0][0]*127+self.nodes[0][0][1]*312))
         with material('FootSlab' if foot else 'Bitumen'):
-            for a,b in zip(self.nodes,self.nodes[1:]):
+            for i,(a,b) in enumerate(zip(self.nodes,self.nodes[1:])):
                 for j in (0,1):
                     col=rng.choice(('aea99f','aba79d','afaaa0')) if foot else ('716f6a' if mark else '777776')
-                    shape([a[j],b[j],b[j+1],a[j+1]],[(0,1,2),(0,2,3)],col)
+                    shape([a[j],b[j],b[j+1],a[j+1]],[(0,1,2),(0,2,3)],col,
+                          uv=[self.uv(self.lengths[k],self.half*s) for k,s in
+                              [(i,j-1),(i+1,j-1),(i+1,j),(i,j)]])
         for start,end in self.spans:
             if end-start<.15:continue
             with material('Stone'):
                 for s in (-1,1):self.kerb(start,end,s,foot,rng)
+            if not foot:
+                for s in (-1,1):self.berm(start,end,s)
             with material('Marking'):
                 if foot:
                     for j in (-1,1):

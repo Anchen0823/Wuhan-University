@@ -23,8 +23,44 @@ const court=walker(meta,decode(meta.parts.find(p=>p.core&&p.m==='Ground')))
 const frames=await json('src/frames.json'),route=await json('src/west-route.json')
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder})
 await MeshoptDecoder.ready
+function checkRoadCoordinates(doc){
+ // Compression must not flatten the cross section, move the centreline
+ // off the road or blend different path types into one noisy intersection.
+ const covered=new Map()
+ for(const n of doc.getRoot().listNodes()){
+  if(!n.getName().startsWith('西区步道 · 国软至星湖'))continue
+  for(const p of n.getMesh()?.listPrimitives()||[]){
+   const kind=p.getMaterial().getName()
+   if(!['Bitumen','FootSlab','Drain','Marking'].includes(kind))continue
+   const uv=p.getAttribute('TEXCOORD_0')
+   assert(uv&&uv.getCount()===p.getAttribute('POSITION').getCount(),kind+' lost grade coordinates')
+   const coords=[],bands=new Set()
+   for(let i=0;i<uv.getCount();i++){
+    const [u,v]=uv.getElement(i,[])
+    const band=Math.floor(v*4)
+    if(u<.001){coords.push(-1);continue}
+    const w=(u-.5)*8,d=(v*4-band)*192-.5
+    assert(band>=0&&band<4&&Math.abs(w)<3.46&&d>-.01&&d<191)
+    if(kind==='Bitumen'||kind==='FootSlab'){
+     const span=[2.438,3.33,3.33,1.645][band]
+     assert(Math.abs(w)<.001||Math.abs(Math.abs(w)-span)<.081)
+    }
+    coords.push(band)
+    bands.add(band)
+   }
+   const ix=p.getIndices().getArray()
+   for(let i=0;i<ix.length;i+=3){
+    assert(coords[ix[i]]===coords[ix[i+1]]&&coords[ix[i]]===coords[ix[i+2]])
+   }
+   covered.set(kind,[...bands].sort().join(''))
+  }
+ }
+ for(const [kind,bands] of [['Bitumen','012'],['Drain','012'],['FootSlab','3'],['Marking','0123']])
+  assert.equal(covered.get(kind),bands,'road materials do not match the fitted strips')
+}
 async function load(file){
  const doc=await io.readBinary(await data('public/'+file+'.glb'))
+ if(file==='zones/west')checkRoadCoordinates(doc)
  const list=[]
  for(const n of doc.getRoot().listNodes()){
   for(const p of n.getMesh()?.listPrimitives()||[]){

@@ -64,7 +64,8 @@ for(const [key,nodes] of packs){
   tex.setImage(bytes).setMimeType('image/webp')
   doc.createExtension(EXTTextureWebP).setRequired(true)
  }
- await doc.transform(meshopt({encoder:MeshoptEncoder,level:'high',quantizePosition:16,quantizationVolume:'mesh'}))
+ const uv=key==='west'?{quantizeTexcoord:16}:{}
+ await doc.transform(meshopt({encoder:MeshoptEncoder,level:'high',quantizePosition:16,...uv,quantizationVolume:'mesh'}))
  const out=root+'public/'+(key==='campus'?'':'zones/')+key+'.glb'
  await io.write(out,doc)
  const {size}=await stat(out)

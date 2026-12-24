@@ -1,5 +1,6 @@
 import {wheelTracks} from './c4/east-road.js'
 import {inverse as inCourt} from './c4/frame.js'
+import {slush} from './slush.js'
 import {sportsFinish} from './playing-surface.js'
 import * as T from 'three'
 import {rainUniforms,rainInputs,puddles} from './rain.js'
@@ -48,7 +49,7 @@ export function surface(mat,isTree=false){
  const key=mat.name
  const snow=isTree||['Paint','Stone','Tile','Cladding','Granite','Track','Foliage','Fabric','Timber','Metalwork','Relief','Terrace','Tread','Deck','FootSlab','CarPaint'].includes(key)
  const coat=isTree||key==='Foliage'?'.91':key==='Track'?'.971':key==='Relief'?'.908':'.828'
- const asphalt=key==='Bitumen'
+ const road=['Bitumen','Drain','Marking','FootSlab'].includes(key)
  const field=key==='Track'&&!!mat.map
  const wet=key==='Paving'||key==='Bitumen'
  const lamp={LampStrip:2.1,Lantern:5.3,SignLit:1.9,WindowLight:.87,Lettering_fff9ea:1.52}[key]
@@ -71,29 +72,30 @@ export function surface(mat,isTree=false){
   diffuseColor.rgb*=1.+cover*(${grain}*(noise3(pos*17.)-.5)+.065*(noise3(pos*4.)-.5))+.035*(noise3(pos*.73)-.5);`
  // Reuse a compiled program for materials with identical shader additions.
  const tidal=key==='Revetment'||key==='Pontoon'
- const variant=[isTree,lake,glass,snow&&coat,wet,lamp,detail,grade,field,asphalt,tidal,key==='LampStrip'].join('/')
+ const variant=[isTree,lake,glass,snow&&coat,wet,lamp,detail,grade,field,road,tidal,key==='LampStrip'].join('/')
  mat.customProgramCacheKey=()=>variant
  mat.onBeforeCompile=shader=>{
   shader.uniforms.winter=season
   shader.uniforms.patina=weathering
-  if(field)shader.uniforms.pressure=bootPrint
-  if(asphalt)shader.uniforms.inCourt={value:inCourt}
+  if(field||road)shader.uniforms.pressure=bootPrint
+  if(road)shader.uniforms.inCourt={value:inCourt}
   if(detail)detailUniforms(shader,key)
   if(wet)Object.assign(shader.uniforms,rainUniforms)
   if(glass)shader.uniforms.hemisphere=cloud
-  shader.vertexShader='varying vec3 pos;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+  shader.vertexShader=(road?'varying vec2 laneCoord;\n':'')+'varying vec3 pos;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
    vec4 w=vec4(transformed,1.);
    #ifdef USE_INSTANCING
     w=instanceMatrix*w;
    #endif
+   ${road?'laneCoord=uv;':''}
    pos=(modelMatrix*w).xyz;`)
   shader.fragmentShader=`uniform float winter;
   uniform sampler2D patina;
-  ${field?'uniform sampler2D pressure;':''}
+  ${field||road?'uniform sampler2D pressure;':''}
   ${detail?pbrUniforms:''}
   ${grade?'uniform sampler2D groundCover;':''}
   ${wet?rainInputs:''}
-  ${asphalt?'uniform mat4 inCourt;'+wheelTracks:''}
+  ${road?'varying vec2 laneCoord; uniform mat4 inCourt;'+wheelTracks:''}
   varying vec3 pos;
   float hashp(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
   float noise3(vec3 p){
@@ -106,16 +108,8 @@ export function surface(mat,isTree=false){
   if(detail||snow)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',`
    #include <normal_fragment_maps>
    ${detail?pit:''}
-   ${field?sportsFinish:snow?snowShader(coat):''}
-   ${asphalt?`
-    if(winter>.01 && pos.x< -958.){
-     vec2 apron=(inCourt*vec4(pos,1.)).xy;
-     float edge=(1.-smoothstep(2.26,3.15,abs(apron.x-33.46)))*
-                (1.-smoothstep(23.,33.,abs(apron.y+19.5)));
-     float snow=roadSnow(apron)*edge;
-     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.89,.913,.947)*(.84+.33*luma),snow);
-     roughnessFactor=mix(roughnessFactor,.82,snow);
-    }`:''}
+   ${field?sportsFinish:snow&&road?'if(laneCoord.x<.001){'+snowShader(coat)+'}':snow?snowShader(coat):''}
+   ${road?slush:''}
    ${grade?`
     vec2 place=(pos.xz-vec2(-1048.,928.))/vec2(768.,320.);
     vec2 edge=min(place,1.-place);
